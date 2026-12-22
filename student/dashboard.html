@@ -40,9 +40,9 @@
         <div class="bg-white dark:bg-slate-800 p-8 rounded-2xl max-w-sm w-full space-y-5 text-center shadow-2xl border-t-4 border-t-emerald-500">
             <div class="text-5xl mb-2">🔐</div>
             <h3 class="font-bold text-xl text-slate-800 dark:text-white">تحديث كلمة المرور</h3>
-            <p class="text-sm text-slate-500 dark:text-slate-400 font-semibold leading-relaxed">المرجو تغيير كلمة المرور الافتراضية إلى كلمة خاصة بك لحماية حسابك.</p>
-            <input type="password" id="new-password" dir="ltr" placeholder="كلمة المرور الجديدة" class="w-full p-4 border border-slate-200 dark:border-slate-600 rounded-xl text-center font-mono font-bold bg-slate-50 dark:bg-slate-700 dark:text-white outline-none focus:ring-2 focus:ring-emerald-500">
-            <button onclick="saveNewPassword()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3.5 rounded-xl shadow-md transition-all">حفظ ومتابعة</button>
+            <p class="text-sm text-slate-500 dark:text-slate-400 font-semibold leading-relaxed">المرجو تغيير كلمة المرور الافتراضية إلى كلمة خاصة بك (6 رموز على الأقل) لحماية حسابك.</p>
+            <input type="password" id="new-password" dir="ltr" placeholder="كلمة المرور الجديدة (6 رموز على الأقل)" class="w-full p-4 border border-slate-200 dark:border-slate-600 rounded-xl text-center font-mono font-bold bg-slate-50 dark:bg-slate-700 dark:text-white outline-none focus:ring-2 focus:ring-emerald-500">
+            <button id="save-pass-btn" onclick="saveNewPassword()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3.5 rounded-xl shadow-md transition-all">حفظ ومتابعة</button>
         </div>
     </div>
 
@@ -131,6 +131,41 @@
             return text.replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/\s+/g, ' ').trim();
         }
 
+        // دالة التشفير أحادي الاتجاه (PBKDF2 + SHA-256) المربوطة بمعرّف التلميذ
+        async function hashPassword(password, studentCode) {
+            if (!window.crypto || !window.crypto.subtle) {
+                throw new Error("Web Crypto API غير متاحة إلا عبر رابط HTTPS.");
+            }
+            const encoder = new TextEncoder();
+            const cleanCode = (studentCode || "").trim().toUpperCase();
+            const salt = encoder.encode(`arabic-platform-v1:${cleanCode}`);
+
+            const keyMaterial = await crypto.subtle.importKey(
+                "raw",
+                encoder.encode(password),
+                { name: "PBKDF2" },
+                false,
+                ["deriveBits"]
+            );
+
+            const derivedBits = await crypto.subtle.deriveBits(
+                {
+                    name: "PBKDF2",
+                    salt: salt,
+                    iterations: 100000,
+                    hash: "SHA-256"
+                },
+                keyMaterial,
+                256
+            );
+
+            const hashHex = Array.from(new Uint8Array(derivedBits))
+                .map(b => b.toString(16).padStart(2, '0'))
+                .join('');
+
+            return `pbkdf2:${hashHex}`;
+        }
+
         function formatArabicDate(dateStr) {
             if (!dateStr) return null;
             const d = new Date(dateStr + "T00:00:00");
@@ -147,7 +182,9 @@
             if (!rawInput) return showToast("أدخل المعرف الشخصي أو اسمك الكامل", "error");
             if (!passwordInput) return showToast("أدخل كلمة المرور أولاً", "error");
             
-            const btn = document.getElementById('login-btn'); btn.innerText = "جاري التحقق...";
+            const btn = document.getElementById('login-btn');
+            btn.disabled = true;
+            btn.innerText = "جاري التحقق...";
 
             try {
                 let userDoc = null;
@@ -167,7 +204,23 @@
                 if (userDoc) {
                     const stData = userDoc.data();
                     const actualPassword = stData.password || '0000';
-                    if (passwordInput !== actualPassword) { btn.innerText = "تأكيد الدخول"; return showToast("كلمة المرور غير صحيحة!", "error"); }
+                    let isPasswordValid = false;
+
+                    if (actualPassword === '0000') {
+                        isPasswordValid = (passwordInput === '0000');
+                    } else if (actualPassword.startsWith('pbkdf2:')) {
+                        const hashedInput = await hashPassword(passwordInput, stData.code);
+                        isPasswordValid = (hashedInput === actualPassword);
+                    } else {
+                        // توافق مؤقت مع كلمات المرور المسجلة قبل تفعيل التشفير
+                        isPasswordValid = (passwordInput === actualPassword);
+                    }
+
+                    if (!isPasswordValid) {
+                        btn.disabled = false;
+                        btn.innerText = "تأكيد الدخول";
+                        return showToast("كلمة المرور غير صحيحة!", "error");
+                    }
 
                     window.currentUser = { id: userDoc.id, ...stData, password: actualPassword };
                     document.getElementById('login-modal').classList.add('hidden');
@@ -181,29 +234,43 @@
                         showToast(`أهلاً بك ${window.currentUser.name} في فضاء اللغة العربية! 🌟`);
                     }
                 } else { showToast("لم نعثر على هذا المعرف أو الاسم في اللوائح!", "error"); }
-            } catch (e) { showToast("خطأ في الاتصال بالسحابة", "error"); }
+            } catch (e) { showToast("خطأ في الاتصال بالسحابة أو في بيئة التشفير", "error"); }
+            btn.disabled = false;
             btn.innerText = "تأكيد الدخول";
         };
 
         window.saveNewPassword = async function() {
             const newPass = document.getElementById('new-password').value.trim();
-            if (newPass.length < 4) return showToast("كلمة المرور يجب أن تتكون من 4 رموز على الأقل", "error");
-            if (newPass === '0000') return showToast("المرجو اختيار كلمة مرور جديدة ومختلفة!", "error");
-            showToast("جاري التحديث... ⏳");
+            if (newPass.length < 6) return showToast("كلمة المرور يجب أن تتكون من 6 رموز على الأقل", "error");
+            if (newPass === '0000' || newPass === '000000') return showToast("المرجو اختيار كلمة مرور جديدة ومختلفة!", "error");
+
+            const saveBtn = document.getElementById('save-pass-btn');
+            saveBtn.disabled = true;
+            saveBtn.innerText = "جاري التشفير والحفظ... ⏳";
+            showToast("جاري التشفير والحفظ... ⏳");
+
             try {
-                await updateDoc(doc(db, "students", window.currentUser.id), { password: newPass });
-                window.currentUser.password = newPass;
+                const hashedPass = await hashPassword(newPass, window.currentUser.code);
+                await updateDoc(doc(db, "students", window.currentUser.id), { password: hashedPass });
+                window.currentUser.password = hashedPass;
+                document.getElementById('new-password').value = '';
                 document.getElementById('change-password-modal').classList.add('hidden');
                 document.getElementById('main-student-content').classList.remove('hidden');
                 document.getElementById('welcome-msg').innerText = `مرحباً بالتلميذ(ة): ${window.currentUser.name}`;
                 document.getElementById('welcome-class').innerText = `من قسم: ${window.currentUser.className || 'غير محدد'}`;
                 window.fetchData(window.currentUser.level);
-                showToast("تم تحديث كلمة المرور بنجاح! 🎉");
-            } catch(e) { showToast("حدث خطأ", "error"); }
+                showToast("تم تشفير وحفظ كلمة المرور بنجاح! 🎉");
+            } catch(e) {
+                showToast("حدث خطأ أثناء التحديث، تأكد من فتح المنصة عبر رابط HTTPS.", "error");
+            } finally {
+                saveBtn.disabled = false;
+                saveBtn.innerText = "حفظ ومتابعة";
+            }
         };
 
         document.getElementById('student-code-input').addEventListener('keypress', e => { if (e.key === 'Enter') window.loginStudent(); });
         document.getElementById('student-password-input').addEventListener('keypress', e => { if (e.key === 'Enter') window.loginStudent(); });
+        document.getElementById('new-password').addEventListener('keypress', e => { if (e.key === 'Enter') window.saveNewPassword(); });
 
         window.fetchData = async function(level) {
             try {
