@@ -182,7 +182,10 @@
             <!-- 5: إدارة التلاميذ والأقسام -->
             <section id="students-tab" class="tab-content hidden fade-in space-y-6">
                 <div class="bg-white dark:bg-slate-800 p-6 md:p-8 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700">
-                    <h2 class="text-xl font-art font-bold text-indigo-900 dark:text-indigo-400 border-b dark:border-slate-700 pb-4 mb-5">👨‍🎓 إدارة لوائح التلاميذ والأقسام</h2>
+                    <h2 class="text-xl font-art font-bold text-indigo-900 dark:text-indigo-400 border-b dark:border-slate-700 pb-4 mb-5 flex flex-wrap justify-between items-center gap-3">
+                        <span>👨‍🎓 إدارة لوائح التلاميذ والأقسام</span>
+                        <button id="btn-encrypt-legacy" onclick="encryptLegacyPasswords()" class="px-4 py-2 bg-emerald-100 dark:bg-emerald-900/50 text-emerald-800 dark:text-emerald-300 text-xs font-bold rounded-xl shadow-sm hover:bg-emerald-200 dark:hover:bg-emerald-900 transition-all border border-emerald-200 dark:border-emerald-800">تشفير الكلمات القديمة 🔒</button>
+                    </h2>
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-5 mb-6">
                         <div>
                             <label class="block text-xs font-bold text-slate-500 mb-2">1. المستوى الدراسي:</label>
@@ -211,7 +214,7 @@
                     <div class="overflow-x-auto bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-sm">
                         <table class="w-full text-right text-sm">
                             <thead class="bg-slate-50 dark:bg-slate-700 border-b dark:border-slate-600">
-                                <tr><th class="p-4">المعرف</th><th class="p-4">الاسم الكامل</th><th class="p-4 text-center">كلمة المرور</th><th class="p-4 text-center">إجراءات</th></tr>
+                                <tr><th class="p-4">المعرف</th><th class="p-4">الاسم الكامل</th><th class="p-4 text-center">حالة كلمة المرور</th><th class="p-4 text-center">إجراءات</th></tr>
                             </thead>
                             <tbody id="students-table-body" class="divide-y dark:divide-slate-700">
                                 <tr><td colspan="4" class="p-4 text-center text-slate-400">اختر المستوى والقسم لتظهر اللائحة مباشرة.</td></tr>
@@ -271,6 +274,7 @@
             </section>
         </main>
     </div>
+
     <script>
         window.showToast = function(msg, type = 'success') {
             const container = document.getElementById('toast-container');
@@ -311,6 +315,41 @@
         } from '../assets/js/firebase-config.js';
 
         let editIds = { ann: null, less: null, ass: null, quiz: null };
+
+        // ================== التشفير أحادي الاتجاه (مطابق لملف التلميذ) ==================
+        async function hashPassword(password, studentCode) {
+            if (!window.crypto || !window.crypto.subtle) {
+                throw new Error("Web Crypto API غير متاحة إلا عبر رابط HTTPS.");
+            }
+            const encoder = new TextEncoder();
+            const cleanCode = (studentCode || "").trim().toUpperCase();
+            const salt = encoder.encode(`arabic-platform-v1:${cleanCode}`);
+
+            const keyMaterial = await crypto.subtle.importKey(
+                "raw",
+                encoder.encode(password),
+                { name: "PBKDF2" },
+                false,
+                ["deriveBits"]
+            );
+
+            const derivedBits = await crypto.subtle.deriveBits(
+                {
+                    name: "PBKDF2",
+                    salt: salt,
+                    iterations: 100000,
+                    hash: "SHA-256"
+                },
+                keyMaterial,
+                256
+            );
+
+            const hashHex = Array.from(new Uint8Array(derivedBits))
+                .map(b => b.toString(16).padStart(2, '0'))
+                .join('');
+
+            return `pbkdf2:${hashHex}`;
+        }
 
         // ================== المصادقة وحماية الجلسة ==================
         window.verifyTeacher = async function() {
@@ -514,11 +553,17 @@
                 if (snap.empty) { tbody.innerHTML = '<tr><td colspan="4" class="text-center py-4">لا يوجد تلاميذ في هذا القسم.</td></tr>'; return; }
                 snap.forEach(docSnap => {
                     const st = docSnap.data();
+                    const passBadge = (!st.password || st.password === '0000')
+                        ? '<span class="px-2.5 py-1 bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300 rounded-lg text-xs font-bold">0000 (افتراضية)</span>'
+                        : (st.password.startsWith('pbkdf2:')
+                            ? '<span class="px-2.5 py-1 bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300 rounded-lg text-xs font-bold">مُشفّرة 🔒</span>'
+                            : '<span class="px-2.5 py-1 bg-rose-100 dark:bg-rose-900/40 text-rose-700 dark:text-rose-300 rounded-lg text-xs font-bold">غير مشفّرة ⚠️</span>');
+
                     tbody.innerHTML += `
                     <tr class="hover:bg-slate-50 dark:hover:bg-slate-700">
                         <td class="p-4 font-mono font-bold text-indigo-600 dark:text-indigo-400">${st.code}</td>
                         <td class="p-4 font-bold">${st.name}</td>
-                        <td class="p-4 text-center font-mono font-bold text-emerald-600 dark:text-emerald-400">${st.password || '0000'}</td>
+                        <td class="p-4 text-center">${passBadge}</td>
                         <td class="p-4 text-center">
                             <div class="flex flex-col md:flex-row items-center justify-center gap-2">
                                 <button onclick="resetStudentPassword('${docSnap.id}')" class="px-3 py-1.5 bg-amber-100 text-amber-700 rounded-lg text-xs font-bold hover:bg-amber-200">إعادة تعيين 🔑</button>
@@ -528,6 +573,37 @@
                     </tr>`;
                 });
             } catch (e) { tbody.innerHTML = '<tr><td colspan="4" class="text-center text-rose-500 py-4">حدث خطأ في جلب البيانات.</td></tr>'; }
+        };
+
+        window.encryptLegacyPasswords = async function() {
+            if (!confirm("هل تريد تشفير جميع كلمات المرور القديمة غير المشفّرة في قاعدة البيانات الآن؟\n(لن تتأثر الحسابات التي ما زالت كلمتها الافتراضية 0000)")) return;
+            const btn = document.getElementById('btn-encrypt-legacy');
+            btn.disabled = true;
+            btn.innerText = "جاري التشفير... ⏳";
+            showToast("جاري فحص وتشفير الكلمات القديمة... ⏳");
+            try {
+                const snap = await getDocs(collection(db, "students"));
+                let updatedCount = 0;
+                for (const d of snap.docs) {
+                    const st = d.data();
+                    if (st.password && st.password !== '0000' && !st.password.startsWith('pbkdf2:')) {
+                        const hashed = await hashPassword(st.password, st.code);
+                        await updateDoc(doc(db, "students", d.id), { password: hashed });
+                        updatedCount++;
+                    }
+                }
+                if (updatedCount > 0) {
+                    showToast(`تم تشفير ${updatedCount} حساباً قديماً بنجاح! 🔒`);
+                } else {
+                    showToast("ممتاز! جميع الحسابات المفعّلة مشفّرة بالفعل. ✓");
+                }
+                window.autoLoadStudentsList();
+            } catch (e) {
+                showToast("حدث خطأ أثناء التشفير. تأكد من فتح المنصة عبر رابط HTTPS.", "error");
+            } finally {
+                btn.disabled = false;
+                btn.innerText = "تشفير الكلمات القديمة 🔒";
+            }
         };
 
         window.resetStudentPassword = async function(docId) {
