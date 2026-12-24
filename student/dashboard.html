@@ -20,6 +20,7 @@
 <body class="bg-slate-50 dark:bg-slate-900 bg-pattern min-h-screen text-slate-800 dark:text-slate-200 transition-colors duration-300">
     <div id="toast-container" class="fixed top-5 left-1/2 transform -translate-x-1/2 z-[100] flex flex-col gap-2 pointer-events-none w-full max-w-sm px-4"></div>
 
+    <!-- نافذة تسجيل الدخول -->
     <div id="login-modal" class="fixed inset-0 bg-slate-900/80 backdrop-blur-sm flex items-center justify-center p-4 z-40">
         <div class="bg-white dark:bg-slate-800 max-w-md w-full p-8 rounded-2xl shadow-2xl border border-slate-100 dark:border-slate-700 space-y-5">
             <div class="text-center space-y-2">
@@ -27,7 +28,18 @@
                 <h2 class="text-xl font-bold dark:text-white">تسجيل الدخول للمنصة</h2>
                 <p class="text-xs font-bold text-slate-500">أدخل المعرف أو اسمك الكامل (بالعربية)</p>
             </div>
-            <div class="space-y-4 pt-2">
+
+            <!-- الدخول السريع بالبصمة (يظهر فقط إذا سبق تفعيلها على هذا الجهاز) -->
+            <div id="biometric-login-box" class="hidden p-4 bg-emerald-50 dark:bg-emerald-950/40 rounded-2xl border border-emerald-200 dark:border-emerald-800 space-y-2.5 text-center">
+                <p class="text-xs font-bold text-emerald-800 dark:text-emerald-300" id="bio-saved-name">دخول سريع بالبصمة</p>
+                <button id="bio-login-btn" onclick="loginWithBiometric()" class="w-full py-3.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm rounded-xl shadow-md transition-all flex items-center justify-center gap-2">
+                    <span>👆</span>
+                    <span>الدخول بالبصمة</span>
+                </button>
+                <button onclick="clearStudentBiometric()" class="text-[11px] font-bold text-slate-500 hover:text-rose-600 dark:text-slate-400 dark:hover:text-rose-400 underline">إلغاء ربط البصمة بهذا الجهاز</button>
+            </div>
+
+            <div class="space-y-4 pt-1">
                 <input type="text" id="student-code-input" placeholder="المعرف الشخصي أو الاسم الكامل" class="w-full p-4 border border-slate-200 dark:border-slate-600 rounded-xl text-center font-bold outline-none focus:ring-2 focus:ring-emerald-500 bg-slate-50 dark:bg-slate-700 dark:text-white">
                 <input type="password" id="student-password-input" dir="ltr" placeholder="كلمة المرور (الافتراضية: 0000)" class="w-full p-4 border border-slate-200 dark:border-slate-600 rounded-xl text-center font-mono font-bold outline-none focus:ring-2 focus:ring-emerald-500 bg-slate-50 dark:bg-slate-700 dark:text-white">
                 <div class="text-right"><button onclick="showToast('المرجو التواصل مع الأستاذ لاسترجاع كلمة المرور الخاصة بك.', 'error')" class="text-xs text-indigo-600 dark:text-indigo-400 font-bold hover:underline">نسيت كلمة المرور؟</button></div>
@@ -36,6 +48,7 @@
         </div>
     </div>
 
+    <!-- نافذة تحديث كلمة المرور الافتراضية -->
     <div id="change-password-modal" class="hidden fixed inset-0 bg-slate-900/95 z-[60] flex items-center justify-center p-4 backdrop-blur-md">
         <div class="bg-white dark:bg-slate-800 p-8 rounded-2xl max-w-sm w-full space-y-5 text-center shadow-2xl border-t-4 border-t-emerald-500">
             <div class="text-5xl mb-2">🔐</div>
@@ -46,6 +59,7 @@
         </div>
     </div>
 
+    <!-- نافذة الاختبار -->
     <div id="quiz-taking-modal" class="hidden fixed inset-0 bg-slate-900/90 z-50 overflow-y-auto p-4">
         <div class="max-w-3xl mx-auto bg-white dark:bg-slate-800 rounded-2xl p-6 mt-10 space-y-6">
             <h2 id="qt-title" class="text-2xl font-art font-bold text-emerald-800 dark:text-emerald-400 border-b dark:border-slate-600 pb-3">عنوان الاختبار</h2>
@@ -55,12 +69,14 @@
         </div>
     </div>
 
+    <!-- فضاء التلميذ الرئيسي -->
     <div id="main-student-content" class="hidden">
-        <header class="bg-emerald-700 text-white shadow-lg py-4 px-4 md:px-8 flex justify-between items-center sticky top-0 z-40">
-            <h1 class="text-xl font-art font-bold">فضاء التلميذ | اللغة العربية</h1>
-            <div class="flex items-center gap-3">
-                <button onclick="toggleTheme()" class="p-2 bg-emerald-800 rounded-full hover:bg-emerald-900 transition-colors">🌓</button>
-                <a href="../index.html" class="bg-emerald-800 hover:bg-emerald-900 px-4 py-2 rounded-xl text-xs font-bold shadow-inner">خروج 🏠</a>
+        <header class="bg-emerald-700 text-white shadow-lg py-4 px-4 md:px-8 flex justify-between items-center sticky top-0 z-40 gap-2">
+            <h1 class="text-lg sm:text-xl font-art font-bold">فضاء التلميذ | اللغة العربية</h1>
+            <div class="flex items-center gap-2 sm:gap-3">
+                <button id="btn-toggle-bio" onclick="toggleStudentBiometric()" class="hidden bg-emerald-800 hover:bg-emerald-900 px-3 py-2 rounded-xl text-xs font-bold shadow-inner transition-colors" title="الدخول بالبصمة على هذا الجهاز">تفعيل البصمة 👆</button>
+                <button onclick="toggleTheme()" class="p-2 bg-emerald-800 rounded-full hover:bg-emerald-900 transition-colors" title="الوضع الليلي">🌓</button>
+                <a href="../index.html" class="bg-emerald-800 hover:bg-emerald-900 px-3 sm:px-4 py-2 rounded-xl text-xs font-bold shadow-inner">خروج 🏠</a>
             </div>
         </header>
 
@@ -123,8 +139,170 @@
 
     <script type="module">
         import { db, collection, getDocs, query, where, addDoc, updateDoc, doc } from '../assets/js/firebase-config.js';
+        import { isBiometricSupported, registerBiometric, verifyBiometric } from '../assets/js/biometric.js';
 
-        window.currentUser = null; window.activeQuiz = null; window.availableAssignments = {};
+        const currentLevel = new URLSearchParams(window.location.search).get('level') || 'common-sci';
+        const BIO_STORAGE_KEY = `student_bio_${currentLevel}`;
+
+        window.currentUser = null;
+        window.activeQuiz = null;
+        window.availableAssignments = {};
+        window.bioSupported = false;
+
+        function getSavedBio() {
+            try {
+                const raw = localStorage.getItem(BIO_STORAGE_KEY);
+                return raw ? JSON.parse(raw) : null;
+            } catch (e) {
+                return null;
+            }
+        }
+
+        function updateBioToggleButton() {
+            const btn = document.getElementById('btn-toggle-bio');
+            if (!btn || !window.bioSupported || !window.currentUser) return;
+            const saved = getSavedBio();
+            const isLinkedToMe = saved && saved.code === window.currentUser.code;
+            btn.classList.remove('hidden');
+            if (isLinkedToMe) {
+                btn.innerText = "إلغاء البصمة 🔓";
+                btn.className = "bg-amber-600 hover:bg-amber-700 px-3 py-2 rounded-xl text-xs font-bold shadow-inner transition-colors";
+            } else {
+                btn.innerText = "تفعيل البصمة 👆";
+                btn.className = "bg-emerald-800 hover:bg-emerald-900 px-3 py-2 rounded-xl text-xs font-bold shadow-inner transition-colors";
+            }
+        }
+
+        function openStudentWorkspace(level) {
+            document.getElementById('login-modal').classList.add('hidden');
+            document.getElementById('change-password-modal').classList.add('hidden');
+            document.getElementById('main-student-content').classList.remove('hidden');
+            document.getElementById('welcome-msg').innerText = `مرحباً بالتلميذ(ة): ${window.currentUser.name}`;
+            document.getElementById('welcome-class').innerText = `من قسم: ${window.currentUser.className || 'غير محدد'}`;
+            updateBioToggleButton();
+            window.fetchData(level);
+        }
+
+        async function initBiometricUI() {
+            window.bioSupported = await isBiometricSupported();
+            const saved = getSavedBio();
+            const bioBox = document.getElementById('biometric-login-box');
+            if (window.bioSupported && saved && saved.credId && saved.code) {
+                document.getElementById('bio-saved-name').innerText = `الدخول السريع لحساب: ${saved.name || saved.code}`;
+                bioBox.classList.remove('hidden');
+            } else {
+                bioBox.classList.add('hidden');
+            }
+        }
+        initBiometricUI();
+
+        window.toggleStudentBiometric = async function() {
+            if (!window.currentUser) return;
+            const saved = getSavedBio();
+            const isLinkedToMe = saved && saved.code === window.currentUser.code;
+
+            if (isLinkedToMe) {
+                if (!confirm("هل تريد إلغاء الدخول بالبصمة على هذا الجهاز؟")) return;
+                localStorage.removeItem(BIO_STORAGE_KEY);
+                updateBioToggleButton();
+                showToast("تم إلغاء ربط البصمة بهذا الجهاز.");
+                return;
+            }
+
+            if (!confirm("تنبيه: فعّل البصمة على هاتفك أو جهازك الشخصي فقط.\nهل تريد تفعيل الدخول السريع بالبصمة الآن؟")) return;
+
+            const btn = document.getElementById('btn-toggle-bio');
+            btn.disabled = true;
+            btn.innerText = "جاري التسجيل... ⏳";
+
+            try {
+                const credId = await registerBiometric({
+                    userId: window.currentUser.code,
+                    userName: window.currentUser.code,
+                    displayName: window.currentUser.name
+                });
+                const passSig = (window.currentUser.password || '').slice(-12);
+                localStorage.setItem(BIO_STORAGE_KEY, JSON.stringify({
+                    credId,
+                    code: window.currentUser.code,
+                    name: window.currentUser.name,
+                    level: window.currentUser.level,
+                    passSig
+                }));
+                showToast("تم تفعيل الدخول بالبصمة على هذا الجهاز بنجاح! 👆");
+            } catch (e) {
+                if (e && e.name === 'NotAllowedError') {
+                    showToast("تم إلغاء عملية تسجيل البصمة.", "error");
+                } else {
+                    showToast("تعذر تفعيل البصمة على هذا الجهاز.", "error");
+                }
+            } finally {
+                btn.disabled = false;
+                updateBioToggleButton();
+            }
+        };
+
+        window.clearStudentBiometric = function() {
+            if (!confirm("هل تريد إزالة البصمة المحفوظة على هذا الجهاز؟")) return;
+            localStorage.removeItem(BIO_STORAGE_KEY);
+            document.getElementById('biometric-login-box').classList.add('hidden');
+            showToast("تم إلغاء ربط البصمة.");
+        };
+
+        window.loginWithBiometric = async function() {
+            const saved = getSavedBio();
+            if (!saved || !saved.credId || !saved.code) {
+                document.getElementById('biometric-login-box').classList.add('hidden');
+                return showToast("لا توجد بصمة محفوظة لهذا الجهاز.", "error");
+            }
+
+            const btn = document.getElementById('bio-login-btn');
+            btn.disabled = true;
+            btn.innerHTML = "<span>جاري التحقق من البصمة... ⏳</span>";
+
+            try {
+                const verified = await verifyBiometric(saved.credId);
+                if (!verified) throw new Error("فشل التحقق.");
+
+                const qCode = query(collection(db, "students"), where("level", "==", currentLevel), where("code", "==", saved.code));
+                const snapCode = await getDocs(qCode);
+
+                if (snapCode.empty) {
+                    localStorage.removeItem(BIO_STORAGE_KEY);
+                    document.getElementById('biometric-login-box').classList.add('hidden');
+                    return showToast("لم يعد هذا الحساب موجوداً في اللائحة.", "error");
+                }
+
+                const userDoc = snapCode.docs[0];
+                const stData = userDoc.data();
+                const actualPassword = stData.password || '0000';
+
+                // إذا أعاد الأستاذ تعيين كلمة المرور إلى 0000 أو تغيّرت الكلمة، تتوقف البصمة تلقائياً
+                if (actualPassword === '0000') {
+                    localStorage.removeItem(BIO_STORAGE_KEY);
+                    document.getElementById('biometric-login-box').classList.add('hidden');
+                    return showToast("أعاد الأستاذ تعيين كلمة مرورك إلى 0000، ادخل بها لتعيين كلمة جديدة.", "error");
+                }
+                if (saved.passSig && saved.passSig !== actualPassword.slice(-12)) {
+                    localStorage.removeItem(BIO_STORAGE_KEY);
+                    document.getElementById('biometric-login-box').classList.add('hidden');
+                    return showToast("تغيّرت كلمة مرور حسابك، يرجى الدخول بكلمة المرور وإعادة تفعيل البصمة.", "error");
+                }
+
+                window.currentUser = { id: userDoc.id, ...stData, password: actualPassword };
+                openStudentWorkspace(currentLevel);
+                showToast(`أهلاً بك ${window.currentUser.name} عبر البصمة! 🌟`);
+            } catch (e) {
+                if (e && e.name === 'NotAllowedError') {
+                    showToast("تم إلغاء التحقق بالبصمة أو لم تتطابق.", "error");
+                } else {
+                    showToast("تعذر الدخول بالبصمة، جرّب الدخول بكلمة المرور.", "error");
+                }
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = "<span>👆</span><span>الدخول بالبصمة</span>";
+            }
+        };
 
         function normalizeArabicName(text) {
             if (!text) return "";
@@ -177,7 +355,7 @@
         window.loginStudent = async function() {
             const rawInput = document.getElementById('student-code-input').value.trim();
             const passwordInput = document.getElementById('student-password-input').value.trim();
-            const level = new URLSearchParams(window.location.search).get('level') || 'common-sci';
+            const level = currentLevel;
 
             if (!rawInput) return showToast("أدخل المعرف الشخصي أو اسمك الكامل", "error");
             if (!passwordInput) return showToast("أدخل كلمة المرور أولاً", "error");
@@ -212,7 +390,6 @@
                         const hashedInput = await hashPassword(passwordInput, stData.code);
                         isPasswordValid = (hashedInput === actualPassword);
                     } else {
-                        // توافق مؤقت مع كلمات المرور المسجلة قبل تفعيل التشفير
                         isPasswordValid = (passwordInput === actualPassword);
                     }
 
@@ -225,12 +402,10 @@
                     window.currentUser = { id: userDoc.id, ...stData, password: actualPassword };
                     document.getElementById('login-modal').classList.add('hidden');
                     
-                    if (actualPassword === '0000') { document.getElementById('change-password-modal').classList.remove('hidden'); } 
-                    else {
-                        document.getElementById('main-student-content').classList.remove('hidden');
-                        document.getElementById('welcome-msg').innerText = `مرحباً بالتلميذ(ة): ${window.currentUser.name}`;
-                        document.getElementById('welcome-class').innerText = `من قسم: ${window.currentUser.className || 'غير محدد'}`;
-                        window.fetchData(level);
+                    if (actualPassword === '0000') {
+                        document.getElementById('change-password-modal').classList.remove('hidden');
+                    } else {
+                        openStudentWorkspace(level);
                         showToast(`أهلاً بك ${window.currentUser.name} في فضاء اللغة العربية! 🌟`);
                     }
                 } else { showToast("لم نعثر على هذا المعرف أو الاسم في اللوائح!", "error"); }
@@ -254,11 +429,7 @@
                 await updateDoc(doc(db, "students", window.currentUser.id), { password: hashedPass });
                 window.currentUser.password = hashedPass;
                 document.getElementById('new-password').value = '';
-                document.getElementById('change-password-modal').classList.add('hidden');
-                document.getElementById('main-student-content').classList.remove('hidden');
-                document.getElementById('welcome-msg').innerText = `مرحباً بالتلميذ(ة): ${window.currentUser.name}`;
-                document.getElementById('welcome-class').innerText = `من قسم: ${window.currentUser.className || 'غير محدد'}`;
-                window.fetchData(window.currentUser.level);
+                openStudentWorkspace(window.currentUser.level);
                 showToast("تم تشفير وحفظ كلمة المرور بنجاح! 🎉");
             } catch(e) {
                 showToast("حدث خطأ أثناء التحديث، تأكد من فتح المنصة عبر رابط HTTPS.", "error");
