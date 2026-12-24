@@ -34,6 +34,25 @@
         <p class="text-sm font-bold text-indigo-200">جاري التحقق من صلاحية الدخول... ⏳</p>
     </div>
 
+    <!-- شاشة قفل البصمة السريع للأستاذ -->
+    <div id="teacher-bio-lock-modal" class="hidden fixed inset-0 bg-slate-900/95 backdrop-blur-md flex items-center justify-center p-4 z-[105]">
+        <div class="bg-white dark:bg-slate-800 max-w-md w-full p-8 rounded-3xl shadow-2xl border-2 border-indigo-500 text-center space-y-5">
+            <div class="w-20 h-20 bg-indigo-100 dark:bg-indigo-900/50 text-indigo-600 dark:text-indigo-400 rounded-2xl flex items-center justify-center text-5xl mx-auto shadow-inner">👆</div>
+            <div>
+                <h2 class="text-2xl font-bold dark:text-white">لوحة الأستاذ مقفلة بالبصمة</h2>
+                <p id="bio-lock-email" class="text-xs font-bold text-slate-500 dark:text-slate-400 mt-1">أكّد هويتك لفتح لوحة الإدارة التربوية</p>
+            </div>
+            <div class="space-y-3 pt-2">
+                <button id="teacher-bio-unlock-btn" onclick="unlockTeacherWithBiometric()" class="w-full py-4 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm rounded-xl shadow-md transition-all flex items-center justify-center gap-2">
+                    <span>👆</span>
+                    <span>فتح اللوحة بالبصمة</span>
+                </button>
+                <button onclick="fallbackToPasswordLogin()" class="w-full py-3 bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 font-bold text-xs rounded-xl transition-all">الدخول بالبريد وكلمة المرور بدلاً من ذلك</button>
+                <a href="../index.html" class="block text-xs font-bold text-slate-400 hover:text-indigo-500 pt-1">العودة إلى الصفحة الرئيسية 🏠</a>
+            </div>
+        </div>
+    </div>
+
     <!-- نافذة تسجيل دخول الأستاذ عبر Firebase Auth -->
     <div id="teacher-login-modal" class="hidden fixed inset-0 bg-slate-900/95 backdrop-blur-md flex items-center justify-center p-4 z-[100]">
         <div class="bg-white dark:bg-slate-800 max-w-md w-full p-8 rounded-3xl shadow-2xl border-2 border-indigo-500 text-center space-y-5">
@@ -52,10 +71,10 @@
         </div>
     </div>
 
-    <!-- المحتوى الرئيسي للوحة الأستاذ (لا يُعرض ولا تُجلب بياناته إلا بعد توثيق الجلسة) -->
+    <!-- المحتوى الرئيسي للوحة الأستاذ (لا يُعرض ولا تُجلب بياناته إلا بعد توثيق الجلسة وفك القفل) -->
     <div id="main-teacher-content" class="hidden">
         <header class="bg-indigo-700 text-white shadow-lg sticky top-0 z-50">
-            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex justify-between items-center">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-wrap justify-between items-center gap-3">
                 <div class="flex items-center gap-3">
                     <div class="w-10 h-10 bg-white/20 font-art rounded-xl flex items-center justify-center text-2xl backdrop-blur-sm">ض</div>
                     <div>
@@ -63,7 +82,8 @@
                         <p class="text-xs text-indigo-200 font-bold">لوحة الإدارة والتدبير التربوي ☁️</p>
                     </div>
                 </div>
-                <div class="flex items-center gap-2 sm:gap-3">
+                <div class="flex items-center flex-wrap gap-2 sm:gap-3">
+                    <button id="btn-teacher-toggle-bio" onclick="toggleTeacherBiometric()" class="hidden bg-indigo-800 hover:bg-indigo-900 px-3 py-2 rounded-xl text-xs font-bold shadow-inner transition-colors" title="تفعيل أو إلغاء قفل البصمة على هذا الجهاز">قفل بالبصمة 👆</button>
                     <button onclick="toggleTheme()" class="p-2 bg-indigo-800 rounded-full hover:bg-indigo-900 transition-colors" title="الوضع الليلي">🌓</button>
                     <a href="../index.html" class="bg-indigo-800 hover:bg-indigo-900 px-3 sm:px-4 py-2 rounded-xl text-xs md:text-sm font-bold shadow-inner">الرئيسية 🏠</a>
                     <button onclick="logoutTeacher()" class="bg-rose-600 hover:bg-rose-700 px-3 sm:px-4 py-2 rounded-xl text-xs md:text-sm font-bold shadow-md transition-colors">تسجيل الخروج 🚪</button>
@@ -313,8 +333,137 @@
             db, auth, signInWithEmailAndPassword, onAuthStateChanged, signOut,
             collection, addDoc, getDocs, updateDoc, deleteDoc, doc, query, where
         } from '../assets/js/firebase-config.js';
+        import { isBiometricSupported, registerBiometric, verifyBiometric } from '../assets/js/biometric.js';
 
+        const TEACHER_BIO_KEY = 'teacher_bio_lock_v1';
         let editIds = { ann: null, less: null, ass: null, quiz: null };
+        let justLoggedInWithPassword = false;
+        let dashboardInitialized = false;
+        let teacherBioSupported = false;
+
+        const bioSupportReady = isBiometricSupported()
+            .then(res => { teacherBioSupported = res; return res; })
+            .catch(() => { teacherBioSupported = false; return false; });
+
+        function getSavedTeacherBio() {
+            try {
+                const raw = localStorage.getItem(TEACHER_BIO_KEY);
+                return raw ? JSON.parse(raw) : null;
+            } catch (e) {
+                return null;
+            }
+        }
+
+        function updateTeacherBioButton(user) {
+            const btn = document.getElementById('btn-teacher-toggle-bio');
+            if (!btn || !teacherBioSupported || !user) return;
+            const saved = getSavedTeacherBio();
+            const isEnabled = saved && saved.credId && saved.uid === user.uid;
+            btn.classList.remove('hidden');
+            if (isEnabled) {
+                btn.innerText = "إلغاء قفل البصمة 🔓";
+                btn.className = "bg-amber-600 hover:bg-amber-700 px-3 py-2 rounded-xl text-xs font-bold shadow-inner transition-colors";
+            } else {
+                btn.innerText = "قفل بالبصمة 👆";
+                btn.className = "bg-indigo-800 hover:bg-indigo-900 px-3 py-2 rounded-xl text-xs font-bold shadow-inner transition-colors";
+            }
+        }
+
+        function openTeacherDashboard(user) {
+            document.getElementById('teacher-login-modal').classList.add('hidden');
+            document.getElementById('teacher-bio-lock-modal').classList.add('hidden');
+            document.getElementById('main-teacher-content').classList.remove('hidden');
+            updateTeacherBioButton(user);
+            if (!dashboardInitialized) {
+                dashboardInitialized = true;
+                loadAllArchives();
+                window.handleLevelChange();
+                window.renderAssignmentClassDeadlines();
+                window.updateReportClassDropdown();
+            }
+        }
+
+        window.toggleTeacherBiometric = async function() {
+            const user = auth.currentUser;
+            if (!user) return;
+
+            const saved = getSavedTeacherBio();
+            const isEnabled = saved && saved.credId && saved.uid === user.uid;
+
+            if (isEnabled) {
+                if (!confirm("هل تريد إلغاء قفل البصمة السريع على هذا الجهاز؟")) return;
+                localStorage.removeItem(TEACHER_BIO_KEY);
+                updateTeacherBioButton(user);
+                showToast("تم إلغاء قفل البصمة على هذا الجهاز.");
+                return;
+            }
+
+            if (!confirm("تنبيه: فعّل قفل البصمة على جهازك الشخصي فقط.\nعند العودة للوحة لاحقاً ستُفتح ببصمتك مباشرة دون الحاجة لإعادة كتابة كلمة المرور.\nهل تريد التفعيل الآن؟")) return;
+
+            const btn = document.getElementById('btn-teacher-toggle-bio');
+            btn.disabled = true;
+            btn.innerText = "جاري التسجيل... ⏳";
+
+            try {
+                const credId = await registerBiometric({
+                    userId: user.uid,
+                    userName: user.email || user.uid,
+                    displayName: "الأستاذ عبد المجيد أيت عبو"
+                });
+                localStorage.setItem(TEACHER_BIO_KEY, JSON.stringify({
+                    credId,
+                    uid: user.uid,
+                    email: user.email || ''
+                }));
+                showToast("تم تفعيل قفل البصمة السريع بنجاح! 👆");
+            } catch (e) {
+                if (e && e.name === 'NotAllowedError') {
+                    showToast("تم إلغاء عملية تسجيل البصمة.", "error");
+                } else {
+                    showToast("تعذر تفعيل البصمة على هذا الجهاز.", "error");
+                }
+            } finally {
+                btn.disabled = false;
+                updateTeacherBioButton(user);
+            }
+        };
+
+        window.unlockTeacherWithBiometric = async function() {
+            const user = auth.currentUser;
+            const saved = getSavedTeacherBio();
+            if (!user || !saved || !saved.credId || saved.uid !== user.uid) {
+                return window.fallbackToPasswordLogin();
+            }
+
+            const btn = document.getElementById('teacher-bio-unlock-btn');
+            btn.disabled = true;
+            btn.innerHTML = "<span>جاري التحقق من البصمة... ⏳</span>";
+
+            try {
+                const verified = await verifyBiometric(saved.credId);
+                if (!verified) throw new Error("فشل التحقق.");
+                openTeacherDashboard(user);
+                showToast("مرحباً بك أستاذ عبد المجيد 🌟");
+            } catch (e) {
+                if (e && e.name === 'NotAllowedError') {
+                    showToast("تم إلغاء التحقق أو لم تتطابق البصمة.", "error");
+                } else {
+                    showToast("تعذر التحقق بالبصمة، يمكنك الدخول بكلمة المرور.", "error");
+                }
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = "<span>👆</span><span>فتح اللوحة بالبصمة</span>";
+            }
+        };
+
+        window.fallbackToPasswordLogin = async function() {
+            try {
+                await signOut(auth);
+            } catch (e) {}
+            document.getElementById('teacher-bio-lock-modal').classList.add('hidden');
+            document.getElementById('main-teacher-content').classList.add('hidden');
+            document.getElementById('teacher-login-modal').classList.remove('hidden');
+        };
 
         // ================== التشفير أحادي الاتجاه (مطابق لملف التلميذ) ==================
         async function hashPassword(password, studentCode) {
@@ -367,12 +516,14 @@
 
             btn.disabled = true;
             btn.innerText = "جاري التحقق... ⏳";
+            justLoggedInWithPassword = true;
 
             try {
                 await signInWithEmailAndPassword(auth, email, pass);
                 document.getElementById('teacher-password-input').value = '';
                 showToast("مرحباً بك أستاذ عبد المجيد 🌟");
             } catch (error) {
+                justLoggedInWithPassword = false;
                 let msg = "البريد الإلكتروني أو كلمة المرور غير صحيحة.";
                 if (error.code === 'auth/too-many-requests') {
                     msg = "تم تعليق الدخول مؤقتاً لكثرة المحاولات الخاطئة. حاول بعد قليل.";
@@ -399,17 +550,27 @@
             }
         };
 
-        onAuthStateChanged(auth, (user) => {
+        onAuthStateChanged(auth, async (user) => {
+            await bioSupportReady;
             document.getElementById('auth-loading').classList.add('hidden');
             if (user) {
-                document.getElementById('teacher-login-modal').classList.add('hidden');
-                document.getElementById('main-teacher-content').classList.remove('hidden');
-                loadAllArchives();
-                window.handleLevelChange();
-                window.renderAssignmentClassDeadlines();
-                window.updateReportClassDropdown();
+                const savedBio = getSavedTeacherBio();
+                const shouldLockWithBio = !justLoggedInWithPassword && teacherBioSupported && savedBio && savedBio.credId && savedBio.uid === user.uid;
+
+                if (shouldLockWithBio) {
+                    document.getElementById('teacher-login-modal').classList.add('hidden');
+                    document.getElementById('main-teacher-content').classList.add('hidden');
+                    document.getElementById('bio-lock-email').innerText = user.email ? `الحساب النشط: ${user.email}` : 'أكّد هويتك لفتح لوحة الإدارة التربوية';
+                    document.getElementById('teacher-bio-lock-modal').classList.remove('hidden');
+                } else {
+                    justLoggedInWithPassword = false;
+                    openTeacherDashboard(user);
+                }
             } else {
+                justLoggedInWithPassword = false;
+                dashboardInitialized = false;
                 document.getElementById('main-teacher-content').classList.add('hidden');
+                document.getElementById('teacher-bio-lock-modal').classList.add('hidden');
                 document.getElementById('teacher-login-modal').classList.remove('hidden');
             }
         });
