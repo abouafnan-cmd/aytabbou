@@ -1,7 +1,9 @@
 // استدعاء مكتبات Firebase
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
 import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-auth.js";
-import { getFirestore, collection, addDoc, getDocs, query, where, deleteDoc, doc, updateDoc } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
+import {
+  getFirestore, collection, addDoc, getDocs, getDoc, setDoc, query, where, deleteDoc, doc, updateDoc
+} from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
 import { getStorage, ref, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-storage.js";
 
 const firebaseConfig = {
@@ -18,5 +20,9 @@ const db = getFirestore(app);
 const auth = getAuth(app);
 const storage = getStorage(app);
 
-// تم التأكد من تضمين updateDoc وجميع الأدوات اللازمة
-export { db, auth, signInWithEmailAndPassword, onAuthStateChanged, signOut, storage, ref, uploadBytes, getDownloadURL, collection, addDoc, getDocs, query, where, deleteDoc, doc, updateDoc };
+// تصدير جميع الأدوات اللازمة للوحدات البرمجية الجديدة
+export {
+  db, auth, signInWithEmailAndPassword, onAuthStateChanged, signOut,
+  storage, ref, uploadBytes, getDownloadURL,
+  collection, addDoc, getDocs, getDoc, setDoc, query, where, deleteDoc, doc, updateDoc
+};

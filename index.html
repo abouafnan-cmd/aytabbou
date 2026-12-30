@@ -4,308 +4,70 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>منصة اللغة العربية | الأستاذ عبد المجيد أيت عبو</title>
-
-    <!-- إعدادات تطبيق الهاتف (PWA) -->
-    <link rel="manifest" href="./manifest.json">
-    <meta name="theme-color" content="#0f8a5a">
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="default">
-    <meta name="apple-mobile-web-app-title" content="اللغة العربية">
-    <link rel="apple-touch-icon" href="./assets/icons/icon-192.png">
-
-    <!-- Tailwind CSS والخطوط العربية -->
+    
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#059669">
+    
     <script src="https://cdn.tailwindcss.com"></script>
+    <!-- إعدادات الوضع الليلي والخطوط -->
     <script>
-        tailwind.config = {
-            darkMode: 'class',
-            theme: {
-                extend: {
-                    fontFamily: {
-                        cairo: ['Cairo', 'sans-serif'],
-                        amiri: ['Amiri', 'serif']
-                    }
-                }
-            }
-        };
-        if (localStorage.getItem('theme') === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
-            document.documentElement.classList.add('dark');
-        }
+        tailwind.config = { darkMode: 'class', theme: { extend: { fontFamily: { cairo: ['Cairo', 'sans-serif'], amiri: ['Amiri', 'serif'] } } } }
+        // تشغيل الوضع الليلي تلقائياً إذا كان محفوظاً
+        if(localStorage.getItem('theme') === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) { document.documentElement.classList.add('dark'); }
     </script>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
-
+    
     <style>
-        body {
-            font-family: 'Cairo', sans-serif;
-        }
-        .font-art {
-            font-family: 'Amiri', serif;
-        }
-        /* خلفية شبكية هندسية ناعمة */
-        .bg-grid-pattern {
-            background-image:
-                radial-gradient(circle at 1px 1px, rgba(15, 138, 90, 0.12) 1px, transparent 0);
-            background-size: 28px 28px;
-        }
-        .dark .bg-grid-pattern {
-            background-image:
-                radial-gradient(circle at 1px 1px, rgba(52, 211, 153, 0.08) 1px, transparent 0);
-        }
-        @keyframes fadeUp {
-            from { opacity: 0; transform: translateY(14px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
-        .animate-fade-up {
-            animation: fadeUp 0.55s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-        }
-        .level-card {
-            transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
-        }
-        .level-card:hover {
-            transform: translateY(-3px);
-        }
+        body { font-family: 'Cairo', sans-serif; }
+        .font-art { font-family: 'Amiri', serif; }
+        /* زخرفة إسلامية خفيفة للخلفية */
+        .bg-pattern { background-image: url("data:image/svg+xml,%3Csvg width='20' height='20' viewBox='0 0 20 20' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='%2310b981' fill-opacity='0.05' fill-rule='evenodd'%3E%3Ccircle cx='3' cy='3' r='3'/%3E%3Ccircle cx='13' cy='13' r='3'/%3E%3C/g%3E%3C/svg%3E"); }
+        .dark .bg-pattern { background-image: url("data:image/svg+xml,%3Csvg width='20' height='20' viewBox='0 0 20 20' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='%23ffffff' fill-opacity='0.03' fill-rule='evenodd'%3E%3Ccircle cx='3' cy='3' r='3'/%3E%3Ccircle cx='13' cy='13' r='3'/%3E%3C/g%3E%3C/svg%3E"); }
     </style>
 </head>
-<body class="bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 min-h-screen flex flex-col relative overflow-x-hidden transition-colors duration-300 bg-grid-pattern">
+<body class="bg-slate-50 dark:bg-slate-900 bg-pattern min-h-screen flex items-center justify-center p-4 transition-colors duration-300">
 
-    <!-- هالات لونية هادئة في الخلفية -->
-    <div class="pointer-events-none fixed inset-0 overflow-hidden -z-10">
-        <div class="absolute -top-24 -right-24 w-80 h-80 rounded-full bg-emerald-400/20 dark:bg-emerald-600/15 blur-3xl"></div>
-        <div class="absolute top-1/3 -left-24 w-72 h-72 rounded-full bg-sky-400/20 dark:bg-sky-600/10 blur-3xl"></div>
-        <div class="absolute bottom-0 right-1/3 w-80 h-80 rounded-full bg-amber-300/15 dark:bg-amber-500/10 blur-3xl"></div>
-    </div>
+    <!-- زر تبديل الوضع الليلي -->
+    <button onclick="toggleTheme()" class="absolute top-4 left-4 p-3 bg-white dark:bg-slate-800 text-slate-800 dark:text-yellow-400 rounded-full shadow-md hover:scale-110 transition-transform">
+        <svg id="theme-icon" class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path></svg>
+    </button>
 
-    <!-- الشريط العلوي -->
-    <header class="w-full sticky top-0 z-30 backdrop-blur-md bg-white/75 dark:bg-slate-950/75 border-b border-slate-200/70 dark:border-slate-800/80">
-        <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
-            <div class="flex items-center gap-3">
-                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-[#0f8a5a] to-emerald-700 text-white font-art font-bold text-2xl flex items-center justify-center shadow-md shadow-emerald-700/20">ض</div>
-                <div class="leading-tight">
-                    <span class="block text-sm sm:text-base font-extrabold text-slate-900 dark:text-white">منصة اللغة العربية</span>
-                    <span class="block text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">الفضاء الرقمي للتعلم والتواصل</span>
-                </div>
+    <div class="max-w-xl w-full bg-white dark:bg-slate-800 rounded-2xl shadow-xl border border-slate-100 dark:border-slate-700 p-6 md:p-8 space-y-6 transition-colors duration-300">
+        
+        <div class="text-center space-y-3">
+            <div class="w-16 h-16 bg-emerald-600 text-white font-art font-extrabold rounded-2xl flex items-center justify-center text-3xl mx-auto shadow-lg shadow-emerald-200 dark:shadow-none transition-transform hover:scale-105 cursor-default">
+                ض
             </div>
-
-            <div class="flex items-center gap-2 sm:gap-3">
-                <button onclick="toggleTheme()" aria-label="تبديل الوضع الليلي" title="تبديل الوضع الليلي" class="w-10 h-10 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-200/80 dark:border-slate-700 flex items-center justify-center text-base transition-colors">
-                    <span class="dark:hidden">🌙</span>
-                    <span class="hidden dark:inline">☀️</span>
-                </button>
-                <a href="teacher/dashboard.html" class="inline-flex items-center gap-2 px-3.5 sm:px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-emerald-600 dark:hover:bg-emerald-500 text-white text-xs sm:text-sm font-bold shadow-sm transition-all">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 1 0-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 0 0 2.25-2.25v-6.75a2.25 2.25 0 0 0-2.25-2.25H6.75a2.25 2.25 0 0 0-2.25 2.25v6.75a2.25 2.25 0 0 0 2.25 2.25Z"/></svg>
-                    <span>بوابة الأستاذ</span>
-                </a>
-            </div>
-        </div>
-    </header>
-
-    <!-- المحتوى الرئيسي -->
-    <main class="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-10">
-
-        <!-- قسم الترحيب (Hero) -->
-        <section class="text-center max-w-3xl mx-auto space-y-5 animate-fade-up">
-            <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/80 dark:border-emerald-800/80 text-emerald-800 dark:text-emerald-300 text-xs font-bold shadow-sm">
-                <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                <span>الأستاذ عبد المجيد أيت عبو • السلك الثانوي التأهيلي</span>
-            </div>
-
-            <h1 class="text-4xl sm:text-5xl md:text-6xl font-art font-bold text-slate-900 dark:text-white leading-tight">
-                منصّة <span class="text-transparent bg-clip-text bg-gradient-to-l from-[#0f8a5a] to-teal-500 dark:from-emerald-400 dark:to-teal-300">اللغة العربية</span>
+            <h1 class="text-2xl md:text-3xl font-art font-bold text-slate-800 dark:text-white leading-snug">
+                مرحباً بك في منصة "اللغة العربية" <br>
+                <span class="text-emerald-600 dark:text-emerald-400">للدكتور عبد المجيد أيت عبو</span>
             </h1>
-
-            <p class="text-sm sm:text-base text-slate-600 dark:text-slate-300 font-semibold leading-relaxed max-w-xl mx-auto">
-                بوابة تفاعلية تجمع الدروس الميسّرة، والتكليفات القبلية، والاختبارات الرقمية ومتابعة النتائج لكل مستوى ومسلك.
-            </p>
-
-            <!-- مزايا مختصرة -->
-            <div class="flex flex-wrap items-center justify-center gap-2.5 pt-1">
-                <span class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-white/80 dark:bg-slate-900/70 border border-slate-200/80 dark:border-slate-800 text-xs font-bold text-slate-600 dark:text-slate-300 shadow-sm">
-                    <span class="text-emerald-600 dark:text-emerald-400">📚</span> مكتبة دروس منظمة
-                </span>
-                <span class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-white/80 dark:bg-slate-900/70 border border-slate-200/80 dark:border-slate-800 text-xs font-bold text-slate-600 dark:text-slate-300 shadow-sm">
-                    <span class="text-sky-600 dark:text-sky-400">📌</span> تكليفات بمواعيد دقيقة
-                </span>
-                <span class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-white/80 dark:bg-slate-900/70 border border-slate-200/80 dark:border-slate-800 text-xs font-bold text-slate-600 dark:text-slate-300 shadow-sm">
-                    <span class="text-amber-600 dark:text-amber-400">📝</span> اختبارات وتصحيح فوري
-                </span>
-            </div>
-        </section>
-
-        <!-- قسم اختيار المستوى والمسلك -->
-        <section class="space-y-6 animate-fade-up" style="animation-delay: 0.08s;">
-            <div class="flex items-center justify-center gap-3">
-                <span class="h-px w-10 bg-slate-300 dark:bg-slate-700"></span>
-                <h2 class="text-sm sm:text-base font-extrabold text-slate-700 dark:text-slate-200">اختر مستواك الدراسي للدخول إلى فضائك</h2>
-                <span class="h-px w-10 bg-slate-300 dark:bg-slate-700"></span>
-            </div>
-
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-
-                <!-- عمود المسالك العلمية -->
-                <div class="bg-white/85 dark:bg-slate-900/80 backdrop-blur-md rounded-3xl p-5 sm:p-6 border border-sky-200/80 dark:border-sky-900/60 shadow-lg shadow-sky-900/5 space-y-4">
-                    <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-4">
-                        <div class="flex items-center gap-3">
-                            <div class="w-11 h-11 rounded-2xl bg-sky-100 dark:bg-sky-950 text-sky-700 dark:text-sky-300 flex items-center justify-center text-xl shadow-inner">🔬</div>
-                            <div>
-                                <h3 class="text-lg font-extrabold text-slate-900 dark:text-white">المسالك العلمية</h3>
-                                <p class="text-xs font-semibold text-slate-500 dark:text-slate-400">العلوم التجريبية والرياضية والتكنولوجية</p>
-                            </div>
-                        </div>
-                        <span class="px-2.5 py-1 rounded-lg bg-sky-50 dark:bg-sky-950/70 text-sky-700 dark:text-sky-300 text-[11px] font-extrabold border border-sky-200/70 dark:border-sky-800/70">3 مستويات</span>
-                    </div>
-
-                    <div class="space-y-3">
-                        <a href="student/dashboard.html?level=common-sci" class="level-card group flex items-center justify-between p-4 rounded-2xl bg-slate-50/90 hover:bg-sky-50 dark:bg-slate-800/70 dark:hover:bg-sky-950/40 border border-slate-200/80 hover:border-sky-400 dark:border-slate-700/80 dark:hover:border-sky-600 shadow-sm hover:shadow-md">
-                            <div class="flex items-center gap-3.5">
-                                <span class="w-10 h-10 rounded-xl bg-white dark:bg-slate-900 text-sky-700 dark:text-sky-400 font-extrabold text-sm flex items-center justify-center border border-sky-100 dark:border-sky-900 shadow-sm">01</span>
-                                <div>
-                                    <span class="block text-base font-extrabold text-slate-900 dark:text-white group-hover:text-sky-800 dark:group-hover:text-sky-300 transition-colors">جذع مشترك علوم</span>
-                                    <span class="block text-xs font-semibold text-slate-500 dark:text-slate-400">دروس، تكليفات واختبارات الجذع المشترك</span>
-                                </div>
-                            </div>
-                            <span class="w-9 h-9 rounded-xl bg-sky-100/80 dark:bg-sky-900/50 text-sky-700 dark:text-sky-300 flex items-center justify-center group-hover:-translate-x-1 transition-transform">
-                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5"/></svg>
-                            </span>
-                        </a>
-
-                        <a href="student/dashboard.html?level=1bac-sci" class="level-card group flex items-center justify-between p-4 rounded-2xl bg-slate-50/90 hover:bg-sky-50 dark:bg-slate-800/70 dark:hover:bg-sky-950/40 border border-slate-200/80 hover:border-sky-400 dark:border-slate-700/80 dark:hover:border-sky-600 shadow-sm hover:shadow-md">
-                            <div class="flex items-center gap-3.5">
-                                <span class="w-10 h-10 rounded-xl bg-white dark:bg-slate-900 text-sky-700 dark:text-sky-400 font-extrabold text-sm flex items-center justify-center border border-sky-100 dark:border-sky-900 shadow-sm">02</span>
-                                <div>
-                                    <span class="block text-base font-extrabold text-slate-900 dark:text-white group-hover:text-sky-800 dark:group-hover:text-sky-300 transition-colors">الأولى باكلوريا علوم</span>
-                                    <span class="block text-xs font-semibold text-slate-500 dark:text-slate-400">الإعداد للامتحان الجهوي الموحد</span>
-                                </div>
-                            </div>
-                            <span class="w-9 h-9 rounded-xl bg-sky-100/80 dark:bg-sky-900/50 text-sky-700 dark:text-sky-300 flex items-center justify-center group-hover:-translate-x-1 transition-transform">
-                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5"/></svg>
-                            </span>
-                        </a>
-
-                        <a href="student/dashboard.html?level=2bac-sci" class="level-card group flex items-center justify-between p-4 rounded-2xl bg-slate-50/90 hover:bg-sky-50 dark:bg-slate-800/70 dark:hover:bg-sky-950/40 border border-slate-200/80 hover:border-sky-400 dark:border-slate-700/80 dark:hover:border-sky-600 shadow-sm hover:shadow-md">
-                            <div class="flex items-center gap-3.5">
-                                <span class="w-10 h-10 rounded-xl bg-white dark:bg-slate-900 text-sky-700 dark:text-sky-400 font-extrabold text-sm flex items-center justify-center border border-sky-100 dark:border-sky-900 shadow-sm">03</span>
-                                <div>
-                                    <span class="block text-base font-extrabold text-slate-900 dark:text-white group-hover:text-sky-800 dark:group-hover:text-sky-300 transition-colors">الثانية باكلوريا علوم</span>
-                                    <span class="block text-xs font-semibold text-slate-500 dark:text-slate-400">دروس وأنشطة داعمة للسنة الختامية</span>
-                                </div>
-                            </div>
-                            <span class="w-9 h-9 rounded-xl bg-sky-100/80 dark:bg-sky-900/50 text-sky-700 dark:text-sky-300 flex items-center justify-center group-hover:-translate-x-1 transition-transform">
-                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5"/></svg>
-                            </span>
-                        </a>
-                    </div>
-                </div>
-
-                <!-- عمود المسالك الأدبية -->
-                <div class="bg-white/85 dark:bg-slate-900/80 backdrop-blur-md rounded-3xl p-5 sm:p-6 border border-emerald-200/80 dark:border-emerald-900/60 shadow-lg shadow-emerald-900/5 space-y-4">
-                    <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-4">
-                        <div class="flex items-center gap-3">
-                            <div class="w-11 h-11 rounded-2xl bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 flex items-center justify-center text-xl shadow-inner">✒️</div>
-                            <div>
-                                <h3 class="text-lg font-extrabold text-slate-900 dark:text-white">المسالك الأدبية</h3>
-                                <p class="text-xs font-semibold text-slate-500 dark:text-slate-400">الآداب والعلوم الإنسانية</p>
-                            </div>
-                        </div>
-                        <span class="px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 text-[11px] font-extrabold border border-emerald-200/70 dark:border-emerald-800/70">3 مستويات</span>
-                    </div>
-
-                    <div class="space-y-3">
-                        <a href="student/dashboard.html?level=common-lit" class="level-card group flex items-center justify-between p-4 rounded-2xl bg-slate-50/90 hover:bg-emerald-50 dark:bg-slate-800/70 dark:hover:bg-emerald-950/40 border border-slate-200/80 hover:border-emerald-400 dark:border-slate-700/80 dark:hover:border-emerald-600 shadow-sm hover:shadow-md">
-                            <div class="flex items-center gap-3.5">
-                                <span class="w-10 h-10 rounded-xl bg-white dark:bg-slate-900 text-emerald-700 dark:text-emerald-400 font-extrabold text-sm flex items-center justify-center border border-emerald-100 dark:border-emerald-900 shadow-sm">01</span>
-                                <div>
-                                    <span class="block text-base font-extrabold text-slate-900 dark:text-white group-hover:text-emerald-800 dark:group-hover:text-emerald-300 transition-colors">جذع مشترك آداب</span>
-                                    <span class="block text-xs font-semibold text-slate-500 dark:text-slate-400">النصوص، علوم اللغة، التعبير والمؤلفات</span>
-                                </div>
-                            </div>
-                            <span class="w-9 h-9 rounded-xl bg-emerald-100/80 dark:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300 flex items-center justify-center group-hover:-translate-x-1 transition-transform">
-                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5"/></svg>
-                            </span>
-                        </a>
-
-                        <a href="student/dashboard.html?level=1bac-lit" class="level-card group flex items-center justify-between p-4 rounded-2xl bg-slate-50/90 hover:bg-emerald-50 dark:bg-slate-800/70 dark:hover:bg-emerald-950/40 border border-slate-200/80 hover:border-emerald-400 dark:border-slate-700/80 dark:hover:border-emerald-600 shadow-sm hover:shadow-md">
-                            <div class="flex items-center gap-3.5">
-                                <span class="w-10 h-10 rounded-xl bg-white dark:bg-slate-900 text-emerald-700 dark:text-emerald-400 font-extrabold text-sm flex items-center justify-center border border-emerald-100 dark:border-emerald-900 shadow-sm">02</span>
-                                <div>
-                                    <span class="block text-base font-extrabold text-slate-900 dark:text-white group-hover:text-emerald-800 dark:group-hover:text-emerald-300 transition-colors">الأولى باكلوريا آداب</span>
-                                    <span class="block text-xs font-semibold text-slate-500 dark:text-slate-400">النصوص الأدبية، البلاغة والإنشاء</span>
-                                </div>
-                            </div>
-                            <span class="w-9 h-9 rounded-xl bg-emerald-100/80 dark:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300 flex items-center justify-center group-hover:-translate-x-1 transition-transform">
-                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5"/></svg>
-                            </span>
-                        </a>
-
-                        <a href="student/dashboard.html?level=2bac-lit" class="level-card group flex items-center justify-between p-4 rounded-2xl bg-slate-50/90 hover:bg-emerald-50 dark:bg-slate-800/70 dark:hover:bg-emerald-950/40 border border-slate-200/80 hover:border-emerald-400 dark:border-slate-700/80 dark:hover:border-emerald-600 shadow-sm hover:shadow-md">
-                            <div class="flex items-center gap-3.5">
-                                <span class="w-10 h-10 rounded-xl bg-white dark:bg-slate-900 text-emerald-700 dark:text-emerald-400 font-extrabold text-sm flex items-center justify-center border border-emerald-100 dark:border-emerald-900 shadow-sm">03</span>
-                                <div>
-                                    <span class="block text-base font-extrabold text-slate-900 dark:text-white group-hover:text-emerald-800 dark:group-hover:text-emerald-300 transition-colors">الثانية باكلوريا آداب</span>
-                                    <span class="block text-xs font-semibold text-slate-500 dark:text-slate-400">الإعداد للامتحان الوطني الموحد</span>
-                                </div>
-                            </div>
-                            <span class="w-9 h-9 rounded-xl bg-emerald-100/80 dark:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300 flex items-center justify-center group-hover:-translate-x-1 transition-transform">
-                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5"/></svg>
-                            </span>
-                        </a>
-                    </div>
-                </div>
-
-            </div>
-        </section>
-
-        <!-- بطاقة بيت شعري ختامية -->
-        <section class="max-w-2xl mx-auto animate-fade-up" style="animation-delay: 0.16s;">
-            <div class="bg-gradient-to-l from-emerald-900 via-[#0f8a5a] to-teal-800 text-white rounded-3xl p-6 sm:p-7 text-center shadow-xl shadow-emerald-900/15 relative overflow-hidden">
-                <div class="absolute -left-6 -top-6 w-28 h-28 rounded-full bg-white/10 blur-xl"></div>
-                <div class="absolute -right-6 -bottom-6 w-28 h-28 rounded-full bg-amber-300/15 blur-xl"></div>
-                <p class="font-art text-xl sm:text-2xl font-bold leading-relaxed relative z-10">
-                    «أَنَا البَحْرُ فِي أَحْشَائِهِ الدُّرُّ كَامِنٌ ... فَهَلْ سَاءَلُوا الغَوَّاصَ عَنْ صَدَفَاتِي»
-                </p>
-                <span class="block text-xs text-emerald-100/90 font-semibold mt-2 relative z-10">— حافظ إبراهيم</span>
-            </div>
-        </section>
-    </main>
-
-    <!-- التذييل -->
-    <footer class="w-full border-t border-slate-200/80 dark:border-slate-800/80 bg-white/60 dark:bg-slate-950/60 backdrop-blur-sm">
-        <div class="max-w-5xl mx-auto px-4 sm:px-6 py-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs font-bold text-slate-500 dark:text-slate-400">
-            <p>منصة اللغة العربية • الأستاذ عبد المجيد أيت عبو</p>
-            <div class="flex items-center gap-4">
-                <button id="footer-install-btn" onclick="openInstallManually()" class="hidden text-emerald-700 dark:text-emerald-400 hover:underline">تثبيت التطبيق 📲</button>
-                <a href="teacher/dashboard.html" class="hover:text-[#0f8a5a] dark:hover:text-emerald-400 transition-colors">تسجيل دخول الأستاذ 🔒</a>
-            </div>
+            <p class="text-xs md:text-sm text-slate-500 dark:text-slate-400 font-semibold">اختر مستواك الدراسي للوصول إلى الدروس والتكليفات:</p>
         </div>
-    </footer>
 
-    <!-- نافذة تثبيت المنصة على الهاتف (PWA) -->
-    <div id="install-app-modal" class="hidden fixed inset-0 bg-slate-950/75 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-4 pb-6 transition-opacity duration-300 opacity-0">
-        <div id="install-modal-content" class="relative bg-white dark:bg-slate-900 w-full max-w-sm rounded-3xl shadow-2xl border border-emerald-500/30 dark:border-emerald-700/50 overflow-hidden transform transition-all duration-300 translate-y-10">
-            <div class="bg-gradient-to-l from-[#0f8a5a] to-emerald-600 px-6 pt-6 pb-8 text-center text-white relative">
-                <button onclick="closeInstallModal()" aria-label="إغلاق" class="absolute top-3 left-3 w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center text-sm font-bold transition-colors">✕</button>
-                <div class="w-16 h-16 bg-white text-[#0f8a5a] font-art font-bold rounded-2xl flex items-center justify-center text-4xl mx-auto shadow-lg ring-4 ring-white/25">ض</div>
-                <p class="text-xs font-bold text-emerald-100 mt-3">منصة اللغة العربية</p>
-            </div>
+        <div class="space-y-2.5">
+            <a href="student/dashboard.html?level=common-sci" class="flex items-center justify-between p-3.5 rounded-xl border border-slate-200 dark:border-slate-600 hover:border-emerald-500 hover:bg-emerald-50 dark:hover:bg-slate-700 dark:text-slate-200 transition-all group">
+                <span class="font-bold text-sm">📌 جذع مشترك علوم</span>
+            </a>
+            <a href="student/dashboard.html?level=common-lit" class="flex items-center justify-between p-3.5 rounded-xl border border-slate-200 dark:border-slate-600 hover:border-emerald-500 hover:bg-emerald-50 dark:hover:bg-slate-700 dark:text-slate-200 transition-all group">
+                <span class="font-bold text-sm">📌 جذع مشترك آداب</span>
+            </a>
+            <a href="student/dashboard.html?level=1bac-sci" class="flex items-center justify-between p-3.5 rounded-xl border border-slate-200 dark:border-slate-600 hover:border-emerald-500 hover:bg-emerald-50 dark:hover:bg-slate-700 dark:text-slate-200 transition-all group">
+                <span class="font-bold text-sm">📌 الأولى باكلوريا علوم</span>
+            </a>
+            <a href="student/dashboard.html?level=1bac-lit" class="flex items-center justify-between p-3.5 rounded-xl border border-slate-200 dark:border-slate-600 hover:border-emerald-500 hover:bg-emerald-50 dark:hover:bg-slate-700 dark:text-slate-200 transition-all group">
+                <span class="font-bold text-sm">📌 الأولى باكلوريا آداب</span>
+            </a>
+            <a href="student/dashboard.html?level=2bac-sci" class="flex items-center justify-between p-3.5 rounded-xl border border-slate-200 dark:border-slate-600 hover:border-emerald-500 hover:bg-emerald-50 dark:hover:bg-slate-700 dark:text-slate-200 transition-all group">
+                <span class="font-bold text-sm">📌 الثانية باكلوريا علوم</span>
+            </a>
+            <a href="student/dashboard.html?level=2bac-lit" class="flex items-center justify-between p-3.5 rounded-xl border border-slate-200 dark:border-slate-600 hover:border-emerald-500 hover:bg-emerald-50 dark:hover:bg-slate-700 dark:text-slate-200 transition-all group">
+                <span class="font-bold text-sm">📌 الثانية باكلوريا آداب</span>
+            </a>
+        </div>
 
-            <div class="p-6 -mt-4 bg-white dark:bg-slate-900 rounded-t-3xl text-center space-y-4">
-                <h3 class="text-xl font-extrabold text-slate-900 dark:text-white">قم بتثبيت المنصة على هاتفك</h3>
-                <p id="install-subtitle" class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-semibold leading-relaxed">
-                    لتصل إلى دروسك وتكليفاتك بسرعة وبضغطة واحدة من شاشة هاتفك، تماماً مثل أي تطبيق.
-                </p>
-
-                <div id="manual-install-guide" class="hidden text-right bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 rounded-2xl p-4 text-xs font-bold text-emerald-900 dark:text-emerald-200 leading-relaxed space-y-1.5"></div>
-
-                <div class="flex flex-col gap-2.5 pt-1">
-                    <button id="btn-install" onclick="triggerAppInstall()" class="w-full py-3.5 bg-[#0f8a5a] hover:bg-emerald-700 active:scale-[0.98] text-white font-extrabold text-base rounded-2xl shadow-lg shadow-emerald-600/25 transition-all flex items-center justify-center gap-2">
-                        <span>📲</span>
-                        <span>تثبيت</span>
-                    </button>
-                    <button onclick="closeInstallModal()" class="w-full py-2.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 font-bold text-xs rounded-xl transition-all">
-                        لاحقاً
-                    </button>
-                </div>
-            </div>
+        <div class="text-center pt-2">
+            <a href="admin.html" class="text-xs text-slate-400 dark:text-slate-500 hover:text-slate-600 dark:hover:text-slate-300 underline">دخول الإدارة (خاص بالأستاذ)</a>
         </div>
     </div>
 
@@ -313,113 +75,20 @@
         function toggleTheme() {
             document.documentElement.classList.toggle('dark');
             localStorage.setItem('theme', document.documentElement.classList.contains('dark') ? 'dark' : 'light');
+            updateIcon();
         }
-
-        // 1. تسجيل Service Worker لتفعيل تثبيت التطبيق
-        if ('serviceWorker' in navigator) {
-            window.addEventListener('load', () => {
-                navigator.serviceWorker.register('./sw.js').catch(() => {});
-            });
-        }
-
-        // 2. منطق نافذة التثبيت الذكية للهواتف
-        let deferredPrompt = null;
-        const DISMISS_KEY = 'pwa_install_dismissed_at';
-        const INSTALLED_KEY = 'pwa_app_installed';
-        const ONE_DAY_MS = 24 * 60 * 60 * 1000;
-
-        const installModal = document.getElementById('install-app-modal');
-        const installModalContent = document.getElementById('install-modal-content');
-        const manualGuide = document.getElementById('manual-install-guide');
-        const btnInstall = document.getElementById('btn-install');
-        const footerInstallBtn = document.getElementById('footer-install-btn');
-
-        const isMobile = () => /android|iphone|ipad|ipod/i.test(navigator.userAgent);
-        const isIos = () => /iphone|ipad|ipod/i.test(navigator.userAgent);
-        const isStandalone = () => window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
-
-        function wasRecentlyDismissed() {
-            if (localStorage.getItem(INSTALLED_KEY) === 'true') return true;
-            const last = parseInt(localStorage.getItem(DISMISS_KEY) || '0', 10);
-            return (Date.now() - last) < ONE_DAY_MS;
-        }
-
-        function showInstallModal(force = false) {
-            if (isStandalone()) return;
-            if (!force && (!isMobile() || wasRecentlyDismissed())) return;
-            installModal.classList.remove('hidden');
-            requestAnimationFrame(() => {
-                installModal.classList.remove('opacity-0');
-                installModalContent.classList.remove('translate-y-10');
-            });
-        }
-
-        window.openInstallManually = function() {
-            manualGuide.classList.add('hidden');
-            btnInstall.innerHTML = '<span>📲</span><span>تثبيت</span>';
-            btnInstall.onclick = triggerAppInstall;
-            showInstallModal(true);
-        };
-
-        window.closeInstallModal = function() {
-            installModalContent.classList.add('translate-y-10');
-            installModal.classList.add('opacity-0');
-            setTimeout(() => installModal.classList.add('hidden'), 300);
-            localStorage.setItem(DISMISS_KEY, String(Date.now()));
-        };
-
-        window.triggerAppInstall = async function() {
-            if (deferredPrompt) {
-                deferredPrompt.prompt();
-                const { outcome } = await deferredPrompt.userChoice;
-                deferredPrompt = null;
-                if (outcome === 'accepted') {
-                    localStorage.setItem(INSTALLED_KEY, 'true');
-                    if (footerInstallBtn) footerInstallBtn.classList.add('hidden');
-                }
-                closeInstallModal();
-                return;
-            }
-
-            manualGuide.classList.remove('hidden');
-            if (isIos()) {
-                manualGuide.innerHTML =
-                    '<p class="text-emerald-800 dark:text-emerald-300">لتثبيت المنصة على الآيفون (Safari):</p>' +
-                    '<p>1. اضغط على زر <b>المشاركة ⬆️</b> أسفل الشاشة.</p>' +
-                    '<p>2. اختر <b>«إضافة إلى الشاشة الرئيسية ➕»</b> ثم اضغط <b>إضافة</b>.</p>';
+        function updateIcon() {
+            const icon = document.getElementById('theme-icon');
+            if(document.documentElement.classList.contains('dark')) {
+                icon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path>';
             } else {
-                manualGuide.innerHTML =
-                    '<p class="text-emerald-800 dark:text-emerald-300">إذا فتحت الرابط داخل واتساب أو فيسبوك:</p>' +
-                    '<p>1. اضغط على النقاط الثلاث <b>(⋮)</b> أعلى الشاشة واختر <b>«الفتح في Chrome»</b>.</p>' +
-                    '<p>2. ثم اضغط من قائمة Chrome على <b>«تثبيت التطبيق»</b> أو <b>«الإضافة إلى الشاشة الرئيسية»</b>.</p>';
+                icon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path>';
             }
-            btnInstall.innerText = 'حسناً، فهمت ✓';
-            btnInstall.onclick = closeInstallModal;
-        };
-
-        window.addEventListener('beforeinstallprompt', (e) => {
-            e.preventDefault();
-            deferredPrompt = e;
-            if (footerInstallBtn) footerInstallBtn.classList.remove('hidden');
-            setTimeout(() => showInstallModal(false), 800);
-        });
-
-        window.addEventListener('appinstalled', () => {
-            localStorage.setItem(INSTALLED_KEY, 'true');
-            installModal.classList.add('hidden');
-            if (footerInstallBtn) footerInstallBtn.classList.add('hidden');
-        });
-
-        window.addEventListener('load', () => {
-            if (isMobile() && !isStandalone() && localStorage.getItem(INSTALLED_KEY) !== 'true') {
-                if (footerInstallBtn) footerInstallBtn.classList.remove('hidden');
-            }
-            setTimeout(() => {
-                if (installModal.classList.contains('hidden')) {
-                    showInstallModal(false);
-                }
-            }, 1500);
-        });
+        }
+        updateIcon();
+        
+        // PWA Script
+        if ('serviceWorker' in navigator) { window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js'); }); }
     </script>
 </body>
 </html>

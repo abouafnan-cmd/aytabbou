@@ -4,517 +4,240 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>فضاء التلميذ | منصة اللغة العربية</title>
+    <link rel="manifest" href="../manifest.json">
+    <meta name="theme-color" content="#0f8a5a">
+    <link rel="apple-touch-icon" href="../assets/icons/icon-192.png">
+
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
     <script>
-        tailwind.config = { darkMode: 'class', theme: { extend: { fontFamily: { cairo: ['Cairo', 'sans-serif'], amiri: ['Amiri', 'serif'] } } } };
-        if (localStorage.getItem('theme') === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) { document.documentElement.classList.add('dark'); }
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: { cairo: ['Cairo', 'sans-serif'], amiri: ['Amiri', 'serif'] }
+                }
+            }
+        };
+        if (localStorage.getItem('theme') === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+            document.documentElement.classList.add('dark');
+        }
     </script>
     <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
-    <style> 
-        body { font-family: 'Cairo', sans-serif; } .font-art { font-family: 'Amiri', serif; } .fade-in { animation: fadeIn 0.4s ease-in-out; } @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
-        .bg-pattern { background-image: url("data:image/svg+xml,%3Csvg width='20' height='20' viewBox='0 0 20 20' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='%2310b981' fill-opacity='0.05' fill-rule='evenodd'%3E%3Ccircle cx='3' cy='3' r='3'/%3E%3Ccircle cx='13' cy='13' r='3'/%3E%3C/g%3E%3C/svg%3E"); }
-        .dark .bg-pattern { background-image: url("data:image/svg+xml,%3Csvg width='20' height='20' viewBox='0 0 20 20' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='%23ffffff' fill-opacity='0.03' fill-rule='evenodd'%3E%3Ccircle cx='3' cy='3' r='3'/%3E%3Ccircle cx='13' cy='13' r='3'/%3E%3C/g%3E%3C/svg%3E"); }
+    <style>
+        body { font-family: 'Cairo', sans-serif; }
+        .font-art { font-family: 'Amiri', serif; }
+        .bg-grid-pattern {
+            background-image: radial-gradient(circle at 1px 1px, rgba(15, 138, 90, 0.11) 1px, transparent 0);
+            background-size: 26px 26px;
+        }
+        .dark .bg-grid-pattern {
+            background-image: radial-gradient(circle at 1px 1px, rgba(52, 211, 153, 0.08) 1px, transparent 0);
+        }
+        .fade-in { animation: fadeIn 0.35s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+        .hide-scrollbar::-webkit-scrollbar { display: none; }
+        .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     </style>
 </head>
-<body class="bg-slate-50 dark:bg-slate-900 bg-pattern min-h-screen text-slate-800 dark:text-slate-200 transition-colors duration-300">
-    <div id="toast-container" class="fixed top-5 left-1/2 transform -translate-x-1/2 z-[100] flex flex-col gap-2 pointer-events-none w-full max-w-sm px-4"></div>
+<body class="bg-slate-50 dark:bg-slate-950 bg-grid-pattern min-h-screen text-slate-800 dark:text-slate-100 transition-colors duration-300 relative overflow-x-hidden">
+
+    <!-- هالات خلفية ناعمة -->
+    <div class="pointer-events-none fixed inset-0 overflow-hidden -z-10">
+        <div class="absolute -top-24 -right-24 w-72 h-72 rounded-full bg-emerald-400/15 dark:bg-emerald-600/10 blur-3xl"></div>
+        <div class="absolute top-1/2 -left-24 w-72 h-72 rounded-full bg-sky-400/15 dark:bg-sky-600/10 blur-3xl"></div>
+    </div>
+
+    <div id="toast-container" class="fixed top-5 left-1/2 transform -translate-x-1/2 z-[140] flex flex-col gap-2 pointer-events-none w-full max-w-sm px-4"></div>
 
     <!-- نافذة تسجيل الدخول -->
-    <div id="login-modal" class="fixed inset-0 bg-slate-900/80 backdrop-blur-sm flex items-center justify-center p-4 z-40">
-        <div class="bg-white dark:bg-slate-800 max-w-md w-full p-8 rounded-2xl shadow-2xl border border-slate-100 dark:border-slate-700 space-y-5">
+    <div id="login-modal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4 z-50 overflow-y-auto">
+        <div class="bg-white dark:bg-slate-900 max-w-md w-full p-7 sm:p-8 rounded-3xl shadow-2xl border border-emerald-500/20 dark:border-slate-800 space-y-5 my-auto">
             <div class="text-center space-y-2">
-                <div class="w-16 h-16 bg-emerald-100 dark:bg-emerald-900/50 text-emerald-600 dark:text-emerald-400 font-art rounded-2xl flex items-center justify-center text-4xl mx-auto mb-2">ض</div>
-                <h2 class="text-xl font-bold dark:text-white">تسجيل الدخول للمنصة</h2>
-                <p class="text-xs font-bold text-slate-500">أدخل المعرف أو اسمك الكامل (بالعربية)</p>
+                <div class="w-16 h-16 bg-gradient-to-br from-[#0f8a5a] to-emerald-700 text-white font-art font-bold rounded-2xl flex items-center justify-center text-4xl mx-auto shadow-lg shadow-emerald-700/20">ض</div>
+                <h2 class="text-xl font-extrabold text-slate-900 dark:text-white">تسجيل الدخول للمنصة</h2>
+                <p id="login-level-badge" class="inline-block px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 text-xs font-bold border border-emerald-200/70 dark:border-emerald-800/70"></p>
+                <div class="pt-1 space-y-1">
+                    <p class="text-xs font-bold text-slate-600 dark:text-slate-300">أدخل المعرف أو اسمك الكامل (بالعربية)</p>
+                    <p class="text-[11px] font-bold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 border border-amber-200/80 dark:border-amber-800/60 py-1.5 px-3 rounded-xl inline-block">
+                        ملحوظة: ابدأ بكتابة اللقب، ثم الاسم
+                    </p>
+                </div>
             </div>
 
-            <!-- الدخول السريع بالبصمة (يظهر فقط إذا سبق تفعيلها على هذا الجهاز) -->
+            <!-- الدخول السريع بالبصمة -->
             <div id="biometric-login-box" class="hidden p-4 bg-emerald-50 dark:bg-emerald-950/40 rounded-2xl border border-emerald-200 dark:border-emerald-800 space-y-2.5 text-center">
                 <p class="text-xs font-bold text-emerald-800 dark:text-emerald-300" id="bio-saved-name">دخول سريع بالبصمة</p>
-                <button id="bio-login-btn" onclick="loginWithBiometric()" class="w-full py-3.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm rounded-xl shadow-md transition-all flex items-center justify-center gap-2">
-                    <span>👆</span>
-                    <span>الدخول بالبصمة</span>
+                <button id="bio-login-btn" class="w-full py-3.5 bg-[#0f8a5a] hover:bg-emerald-700 text-white font-bold text-sm rounded-xl shadow-md transition-all flex items-center justify-center gap-2">
+                    <span>👆</span><span>الدخول بالبصمة</span>
                 </button>
-                <button onclick="clearStudentBiometric()" class="text-[11px] font-bold text-slate-500 hover:text-rose-600 dark:text-slate-400 dark:hover:text-rose-400 underline">إلغاء ربط البصمة بهذا الجهاز</button>
+                <button id="bio-clear-btn" class="text-[11px] font-bold text-slate-500 hover:text-rose-600 dark:text-slate-400 dark:hover:text-rose-400 underline">إلغاء ربط البصمة بهذا الجهاز</button>
             </div>
 
-            <div class="space-y-4 pt-1">
-                <input type="text" id="student-code-input" placeholder="المعرف الشخصي أو الاسم الكامل" class="w-full p-4 border border-slate-200 dark:border-slate-600 rounded-xl text-center font-bold outline-none focus:ring-2 focus:ring-emerald-500 bg-slate-50 dark:bg-slate-700 dark:text-white">
-                <input type="password" id="student-password-input" dir="ltr" placeholder="كلمة المرور (الافتراضية: 0000)" class="w-full p-4 border border-slate-200 dark:border-slate-600 rounded-xl text-center font-mono font-bold outline-none focus:ring-2 focus:ring-emerald-500 bg-slate-50 dark:bg-slate-700 dark:text-white">
-                <div class="text-right"><button onclick="showToast('المرجو التواصل مع الأستاذ لاسترجاع كلمة المرور الخاصة بك.', 'error')" class="text-xs text-indigo-600 dark:text-indigo-400 font-bold hover:underline">نسيت كلمة المرور؟</button></div>
-                <button id="login-btn" onclick="loginStudent()" class="w-full py-4 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm rounded-xl shadow-md transition-all">تأكيد الدخول</button>
+            <div class="space-y-3.5">
+                <input type="text" id="student-code-input" placeholder="المعرف الشخصي أو اللقب ثم الاسم" class="w-full p-3.5 border border-slate-200 dark:border-slate-700 rounded-xl text-center font-bold outline-none focus:ring-2 focus:ring-emerald-500 bg-slate-50 dark:bg-slate-800 dark:text-white text-sm">
+                <input type="password" id="student-password-input" dir="ltr" placeholder="كلمة المرور (الافتراضية: 0000)" class="w-full p-3.5 border border-slate-200 dark:border-slate-700 rounded-xl text-center font-mono font-bold outline-none focus:ring-2 focus:ring-emerald-500 bg-slate-50 dark:bg-slate-800 dark:text-white text-sm">
+                <div class="flex items-center justify-between text-xs px-1">
+                    <button id="forgot-pass-btn" class="text-emerald-700 dark:text-emerald-400 font-bold hover:underline">نسيت كلمة المرور؟</button>
+                    <a href="../index.html" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 font-bold">تغيير المستوى ↩</a>
+                </div>
+                <button id="login-btn" class="w-full py-3.5 bg-[#0f8a5a] hover:bg-emerald-700 text-white font-extrabold text-sm rounded-xl shadow-lg shadow-emerald-700/20 transition-all">تأكيد الدخول</button>
             </div>
         </div>
     </div>
 
-    <!-- نافذة تحديث كلمة المرور الافتراضية -->
-    <div id="change-password-modal" class="hidden fixed inset-0 bg-slate-900/95 z-[60] flex items-center justify-center p-4 backdrop-blur-md">
-        <div class="bg-white dark:bg-slate-800 p-8 rounded-2xl max-w-sm w-full space-y-5 text-center shadow-2xl border-t-4 border-t-emerald-500">
-            <div class="text-5xl mb-2">🔐</div>
-            <h3 class="font-bold text-xl text-slate-800 dark:text-white">تحديث كلمة المرور</h3>
-            <p class="text-sm text-slate-500 dark:text-slate-400 font-semibold leading-relaxed">المرجو تغيير كلمة المرور الافتراضية إلى كلمة خاصة بك (6 رموز على الأقل) لحماية حسابك.</p>
-            <input type="password" id="new-password" dir="ltr" placeholder="كلمة المرور الجديدة (6 رموز على الأقل)" class="w-full p-4 border border-slate-200 dark:border-slate-600 rounded-xl text-center font-mono font-bold bg-slate-50 dark:bg-slate-700 dark:text-white outline-none focus:ring-2 focus:ring-emerald-500">
-            <button id="save-pass-btn" onclick="saveNewPassword()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3.5 rounded-xl shadow-md transition-all">حفظ ومتابعة</button>
+    <!-- نافذة تحديث كلمة المرور الافتراضية (0000) -->
+    <div id="change-password-modal" class="hidden fixed inset-0 bg-slate-950/90 z-[60] flex items-center justify-center p-4 backdrop-blur-md">
+        <div class="bg-white dark:bg-slate-900 p-7 sm:p-8 rounded-3xl max-w-sm w-full space-y-5 text-center shadow-2xl border-t-4 border-t-emerald-500">
+            <div class="text-5xl">🔐</div>
+            <h3 class="font-extrabold text-xl text-slate-900 dark:text-white">تحديث كلمة المرور</h3>
+            <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-semibold leading-relaxed">
+                المرجو تغيير كلمة المرور الافتراضية (0000) إلى كلمة خاصة بك تتكون من <b>6 رموز على الأقل</b> لحماية حسابك.
+            </p>
+            <input type="password" id="new-password" dir="ltr" placeholder="كلمة المرور الجديدة (6 رموز على الأقل)" class="w-full p-3.5 border border-slate-200 dark:border-slate-700 rounded-xl text-center font-mono font-bold bg-slate-50 dark:bg-slate-800 dark:text-white outline-none focus:ring-2 focus:ring-emerald-500 text-sm">
+            <button id="save-pass-btn" class="w-full bg-[#0f8a5a] hover:bg-emerald-700 text-white font-bold py-3.5 rounded-xl shadow-md transition-all">حفظ ومتابعة</button>
         </div>
     </div>
 
-    <!-- نافذة الاختبار -->
-    <div id="quiz-taking-modal" class="hidden fixed inset-0 bg-slate-900/90 z-50 overflow-y-auto p-4">
-        <div class="max-w-3xl mx-auto bg-white dark:bg-slate-800 rounded-2xl p-6 mt-10 space-y-6">
-            <h2 id="qt-title" class="text-2xl font-art font-bold text-emerald-800 dark:text-emerald-400 border-b dark:border-slate-600 pb-3">عنوان الاختبار</h2>
-            <div id="qt-questions" class="space-y-6"></div>
-            <button onclick="submitQuiz()" class="px-8 py-3 bg-emerald-600 text-white font-bold rounded-xl shadow-md w-full hover:bg-emerald-700">إنهاء الاختبار وإرسال الأجوبة</button>
-            <button onclick="document.getElementById('quiz-taking-modal').classList.add('hidden')" class="px-8 py-3 bg-slate-200 dark:bg-slate-700 dark:text-slate-200 text-slate-700 font-bold rounded-xl w-full mt-2">إغلاق وتراجع</button>
+    <!-- نافذة إعدادات حساب التلميذ (البصمة + تغيير كلمة المرور في أي وقت) -->
+    <div id="account-modal" class="hidden fixed inset-0 bg-slate-950/80 z-[70] flex items-center justify-center p-4 backdrop-blur-sm">
+        <div class="bg-white dark:bg-slate-900 max-w-md w-full rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden">
+            <div class="bg-gradient-to-l from-[#0f8a5a] to-emerald-700 p-5 text-white flex justify-between items-center">
+                <h3 class="font-extrabold text-base flex items-center gap-2"><span>⚙️</span><span>إعدادات حسابي</span></h3>
+                <button id="close-account-modal" class="w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 font-bold text-sm">✕</button>
+            </div>
+            <div class="p-6 space-y-5">
+                <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700 space-y-1 text-xs font-bold">
+                    <p class="text-slate-900 dark:text-white text-sm" id="acc-name">...</p>
+                    <p class="text-emerald-700 dark:text-emerald-400" id="acc-meta">...</p>
+                </div>
+
+                <!-- إدارة البصمة -->
+                <div id="acc-bio-section" class="hidden p-4 rounded-2xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200/70 dark:border-emerald-800/60 flex items-center justify-between gap-3">
+                    <div>
+                        <p class="text-xs font-extrabold text-slate-800 dark:text-white">الدخول السريع بالبصمة</p>
+                        <p class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">فعّلها على هاتفك الشخصي فقط</p>
+                    </div>
+                    <button id="btn-toggle-bio" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-[#0f8a5a] hover:bg-emerald-700 text-white transition-colors shrink-0">تفعيل البصمة 👆</button>
+                </div>
+
+                <!-- تغيير كلمة المرور اختيارياً -->
+                <div class="space-y-3 border-t border-slate-100 dark:border-slate-800 pt-4">
+                    <p class="text-xs font-extrabold text-slate-700 dark:text-slate-200">🔑 تغيير كلمة المرور</p>
+                    <input type="password" id="acc-current-pass" dir="ltr" placeholder="كلمة المرور الحالية" class="w-full p-3 border border-slate-200 dark:border-slate-700 rounded-xl text-center font-mono text-sm bg-slate-50 dark:bg-slate-800 dark:text-white outline-none focus:ring-2 focus:ring-emerald-500">
+                    <input type="password" id="acc-new-pass" dir="ltr" placeholder="كلمة المرور الجديدة (6 رموز على الأقل)" class="w-full p-3 border border-slate-200 dark:border-slate-700 rounded-xl text-center font-mono text-sm bg-slate-50 dark:bg-slate-800 dark:text-white outline-none focus:ring-2 focus:ring-emerald-500">
+                    <button id="acc-save-pass-btn" class="w-full py-3 bg-slate-900 hover:bg-slate-800 dark:bg-emerald-600 dark:hover:bg-emerald-500 text-white font-bold text-xs rounded-xl transition-all">تحديث كلمة المرور</button>
+                </div>
+            </div>
         </div>
+    </div>
+
+    <!-- نافذة المعاينة المدمجة للدروس (YouTube / Google Drive) -->
+    <div id="preview-modal" class="hidden fixed inset-0 bg-slate-950/90 z-[80] flex items-center justify-center p-3 sm:p-6 backdrop-blur-md">
+        <div class="bg-white dark:bg-slate-900 w-full max-w-4xl rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-700 overflow-hidden flex flex-col max-h-[90vh]">
+            <div class="p-4 bg-slate-100 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between gap-3">
+                <h3 id="preview-modal-title" class="font-bold text-sm sm:text-base text-slate-800 dark:text-white truncate">معاينة المورد</h3>
+                <div class="flex items-center gap-2 shrink-0">
+                    <a id="preview-external-link" href="#" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">فتح خارجياً ↗</a>
+                    <button id="close-preview-modal" class="w-8 h-8 rounded-xl bg-slate-200 hover:bg-slate-300 dark:bg-slate-700 dark:hover:bg-slate-600 font-bold text-sm">✕</button>
+                </div>
+            </div>
+            <div class="flex-1 bg-slate-950 relative min-h-[60vh]">
+                <iframe id="preview-iframe" class="w-full h-[68vh] border-0" allow="autoplay; fullscreen; encrypted-media" allowfullscreen></iframe>
+            </div>
+        </div>
+    </div>
+
+    <!-- نافذة الاختبار والمراجعة (تُدار بواسطة student/js/quizzes.js) -->
+    <div id="quiz-taking-modal" class="hidden fixed inset-0 bg-slate-950/90 z-[75] overflow-y-auto p-3 sm:p-6 backdrop-blur-sm">
+        <div id="quiz-modal-body" class="max-w-3xl mx-auto bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-7 my-4 sm:my-8 border border-slate-200 dark:border-slate-700 shadow-2xl"></div>
     </div>
 
     <!-- فضاء التلميذ الرئيسي -->
-    <div id="main-student-content" class="hidden">
-        <header class="bg-emerald-700 text-white shadow-lg py-4 px-4 md:px-8 flex justify-between items-center sticky top-0 z-40 gap-2">
-            <h1 class="text-lg sm:text-xl font-art font-bold">فضاء التلميذ | اللغة العربية</h1>
-            <div class="flex items-center gap-2 sm:gap-3">
-                <button id="btn-toggle-bio" onclick="toggleStudentBiometric()" class="hidden bg-emerald-800 hover:bg-emerald-900 px-3 py-2 rounded-xl text-xs font-bold shadow-inner transition-colors" title="الدخول بالبصمة على هذا الجهاز">تفعيل البصمة 👆</button>
-                <button onclick="toggleTheme()" class="p-2 bg-emerald-800 rounded-full hover:bg-emerald-900 transition-colors" title="الوضع الليلي">🌓</button>
-                <a href="../index.html" class="bg-emerald-800 hover:bg-emerald-900 px-3 sm:px-4 py-2 rounded-xl text-xs font-bold shadow-inner">خروج 🏠</a>
+    <div id="main-student-content" class="hidden min-h-screen flex flex-col">
+        <!-- الشريط العلوي -->
+        <header class="w-full sticky top-0 z-40 backdrop-blur-md bg-white/80 dark:bg-slate-950/80 border-b border-slate-200/80 dark:border-slate-800">
+            <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex justify-between items-center gap-2">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-[#0f8a5a] to-emerald-700 text-white font-art font-bold text-2xl flex items-center justify-center shadow-md shadow-emerald-700/20">ض</div>
+                    <div class="leading-tight">
+                        <h1 class="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white">فضاء التلميذ</h1>
+                        <p class="text-[11px] font-bold text-emerald-700 dark:text-emerald-400">منصة اللغة العربية</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button id="open-account-btn" class="px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:hover:bg-emerald-900/60 text-emerald-800 dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-800/70 text-xs font-bold transition-colors flex items-center gap-1.5" title="إعدادات الحساب والبصمة">
+                        <span>⚙️</span><span class="hidden sm:inline">حسابي</span>
+                    </button>
+                    <button id="btn-theme-toggle" class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-200/80 dark:border-slate-700 flex items-center justify-center text-sm transition-colors" title="تبديل الوضع الليلي">
+                        <span class="dark:hidden">🌙</span><span class="hidden dark:inline">☀️</span>
+                    </button>
+                    <a href="../index.html" class="px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-slate-800 dark:hover:bg-slate-700 text-white text-xs font-bold transition-colors">خروج 🏠</a>
+                </div>
             </div>
         </header>
 
-        <main class="max-w-5xl mx-auto my-8 p-4 space-y-6">
-            <div class="bg-white dark:bg-slate-800 p-8 rounded-3xl shadow-md border border-emerald-100 dark:border-slate-700 text-center fade-in relative overflow-hidden space-y-3">
-                <div class="absolute top-0 right-0 w-32 h-32 bg-emerald-100 dark:bg-emerald-900/30 rounded-bl-full -z-0 opacity-50"></div>
-                <div class="relative z-10">
-                    <h2 class="text-2xl md:text-3xl font-art font-extrabold text-emerald-800 dark:text-emerald-400" id="welcome-msg">مرحباً بالتلميذ(ة): ...</h2>
-                    <p class="text-base font-bold text-indigo-700 dark:text-indigo-300 mt-1" id="welcome-class">من قسم: ...</p>
-                    <p class="text-sm text-slate-600 dark:text-slate-300 font-semibold mt-3">أتمنى لك التوفيق والنجاح في مسارك الدراسي ومسيرتك المعرفية 🌟</p>
-                </div>
-                <div class="pt-3 border-t border-slate-100 dark:border-slate-700 max-w-xl mx-auto">
-                    <p class="text-xs font-art font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 py-2 px-4 rounded-xl border border-emerald-100 dark:border-emerald-900 inline-block">📖 «أَعَزُّ مَكانٍ في الدُّنَى سَرْجُ سابِحٍ ... وَخَيْرُ جَليسٍ في الزَّمانِ كِتابُ»</p>
-                </div>
-            </div>
+        <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
+            <!-- شريط التنبيه العاجل (يظهر تلقائياً عند وجود إعلان عاجل أو موعد فرض غير مؤكد الاطلاع) -->
+            <div id="urgent-banner-container" class="hidden"></div>
 
-            <div class="grid grid-cols-2 md:grid-cols-5 gap-3">
-                <button onclick="switchStudentTab('library-sec', this)" class="std-tab-btn active-tab bg-emerald-600 text-white p-3 rounded-xl font-bold text-sm shadow-md transition-all">📚 المكتبة</button>
-                <button onclick="switchStudentTab('assignments-sec', this)" class="std-tab-btn bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 p-3 rounded-xl font-bold text-sm hover:bg-slate-50 dark:hover:bg-slate-700 transition-all">📌 التكليفات</button>
-                <button onclick="switchStudentTab('announcements-sec', this)" class="std-tab-btn bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 p-3 rounded-xl font-bold text-sm hover:bg-slate-50 dark:hover:bg-slate-700 transition-all">📢 الإخبارات</button>
-                <button onclick="switchStudentTab('quizzes-sec', this)" class="std-tab-btn bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 p-3 rounded-xl font-bold text-sm hover:bg-slate-50 dark:hover:bg-slate-700 transition-all">📝 الاختبارات</button>
-                <button onclick="switchStudentTab('results-sec', this)" class="std-tab-btn bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 p-3 rounded-xl font-bold text-sm hover:bg-slate-50 dark:hover:bg-slate-700 transition-all">🎯 نتائجي</button>
-            </div>
-
-            <section id="library-sec" class="std-sec fade-in bg-white dark:bg-slate-800 p-6 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700"><h3 class="text-xl font-art font-bold text-emerald-900 dark:text-emerald-400 border-b dark:border-slate-600 pb-3 mb-4">المكتبة الرقمية</h3><div id="lessons-list" class="space-y-4"></div></section>
-            
-            <section id="assignments-sec" class="std-sec hidden fade-in space-y-6">
-                <div class="bg-emerald-600 p-6 rounded-2xl shadow-md text-white flex justify-between items-center">
-                    <div><h3 class="text-xl font-art font-bold mb-1">الواجبات والتكليفات المطلوبة</h3><p class="text-sm text-emerald-100">يرجى الانتباه للأجل المخصص لقسمك.</p></div><div class="text-4xl">📌</div>
+            <!-- بطاقة الترحيب العصرية -->
+            <section class="bg-white/90 dark:bg-slate-900/85 backdrop-blur-md p-6 sm:p-7 rounded-3xl shadow-lg shadow-emerald-900/5 border border-emerald-200/70 dark:border-slate-800 relative overflow-hidden fade-in">
+                <div class="absolute -left-10 -top-10 w-36 h-36 bg-emerald-400/15 dark:bg-emerald-500/10 rounded-full blur-2xl pointer-events-none"></div>
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 relative z-10">
+                    <div class="space-y-1.5">
+                        <span id="welcome-level-pill" class="inline-block px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 text-[11px] font-extrabold border border-emerald-200/70 dark:border-emerald-800/70">...</span>
+                        <h2 id="welcome-msg" class="text-2xl sm:text-3xl font-art font-bold text-slate-900 dark:text-white">مرحباً بالتلميذ(ة): ...</h2>
+                        <p id="welcome-class" class="text-xs sm:text-sm font-bold text-slate-500 dark:text-slate-400">القسم: ...</p>
+                    </div>
+                    <div class="bg-gradient-to-l from-emerald-50 to-teal-50/70 dark:from-emerald-950/60 dark:to-slate-800/80 border border-emerald-200/70 dark:border-emerald-900/60 rounded-2xl px-4 py-3 text-center md:max-w-sm">
+                        <p class="text-xs sm:text-sm font-art font-bold text-emerald-900 dark:text-emerald-200 leading-relaxed">
+                            📖 «أَعَزُّ مَكانٍ في الدُّنَى سَرْجُ سابِحٍ ... وَخَيْرُ جَليسٍ في الزَّمانِ كِتابُ»
+                        </p>
+                    </div>
                 </div>
-                <div id="assignments-list" class="space-y-6"></div>
             </section>
 
-            <section id="announcements-sec" class="std-sec hidden fade-in bg-white dark:bg-slate-800 p-6 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700"><h3 class="text-xl font-art font-bold text-emerald-900 dark:text-emerald-400 border-b dark:border-slate-600 pb-3 mb-4">الإخبارات والإعلانات</h3><div id="announcements-list" class="space-y-4"></div></section>
-            <section id="quizzes-sec" class="std-sec hidden fade-in bg-white dark:bg-slate-800 p-6 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700"><h3 class="text-xl font-art font-bold text-emerald-900 dark:text-emerald-400 border-b dark:border-slate-600 pb-3 mb-4">الاختبارات المتاحة</h3><div id="quizzes-list" class="space-y-4"></div></section>
-            <section id="results-sec" class="std-sec hidden fade-in bg-white dark:bg-slate-800 p-6 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700">
-                <h3 class="text-xl font-art font-bold text-emerald-900 dark:text-emerald-400 border-b dark:border-slate-600 pb-3 mb-4">نتائجي التراكمية</h3>
-                <table class="w-full text-right text-sm border border-slate-200 dark:border-slate-700 rounded-xl overflow-hidden">
-                    <thead class="bg-slate-50 dark:bg-slate-700 border-b dark:border-slate-600"><tr><th class="p-3">النشاط</th><th class="p-3 text-center">النقطة</th></tr></thead>
-                    <tbody id="results-table-body" class="divide-y dark:divide-slate-700"><tr><td colspan="2" class="p-4 text-center">لا توجد نتائج مسجلة بعد.</td></tr></tbody>
-                </table>
-            </section>
+            <!-- شريط التبويبات السبعة -->
+            <nav id="student-tabs-nav" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5">
+                <button data-tab="library" class="std-tab-btn relative flex items-center justify-center gap-1.5 p-3 rounded-2xl font-bold text-xs sm:text-sm transition-all">
+                    <span>📚</span><span>المكتبة</span>
+                </button>
+                <button data-tab="assignments" class="std-tab-btn relative flex items-center justify-center gap-1.5 p-3 rounded-2xl font-bold text-xs sm:text-sm transition-all">
+                    <span>📌</span><span>التكليفات</span>
+                    <span id="badge-assignments" class="hidden absolute -top-1.5 -left-1.5 min-w-[20px] h-5 px-1.5 rounded-full bg-rose-600 text-white text-[10px] font-extrabold flex items-center justify-center shadow">0</span>
+                </button>
+                <button data-tab="announcements" class="std-tab-btn relative flex items-center justify-center gap-1.5 p-3 rounded-2xl font-bold text-xs sm:text-sm transition-all">
+                    <span>📢</span><span>الإعلانات</span>
+                    <span id="badge-announcements" class="hidden absolute -top-1.5 -left-1.5 min-w-[20px] h-5 px-1.5 rounded-full bg-rose-600 text-white text-[10px] font-extrabold flex items-center justify-center shadow">0</span>
+                </button>
+                <button data-tab="quizzes" class="std-tab-btn relative flex items-center justify-center gap-1.5 p-3 rounded-2xl font-bold text-xs sm:text-sm transition-all">
+                    <span>📝</span><span>الاختبارات</span>
+                    <span id="badge-quizzes" class="hidden absolute -top-1.5 -left-1.5 min-w-[20px] h-5 px-1.5 rounded-full bg-rose-600 text-white text-[10px] font-extrabold flex items-center justify-center shadow">0</span>
+                </button>
+                <button data-tab="results" class="std-tab-btn relative flex items-center justify-center gap-1.5 p-3 rounded-2xl font-bold text-xs sm:text-sm transition-all">
+                    <span>🎯</span><span>نتائجي</span>
+                </button>
+                <button data-tab="questions" class="std-tab-btn relative flex items-center justify-center gap-1.5 p-3 rounded-2xl font-bold text-xs sm:text-sm transition-all">
+                    <span>💬</span><span>اسأل أستاذك</span>
+                    <span id="badge-questions" class="hidden absolute -top-1.5 -left-1.5 min-w-[20px] h-5 px-1.5 rounded-full bg-emerald-600 text-white text-[10px] font-extrabold flex items-center justify-center shadow">0</span>
+                </button>
+                <button data-tab="creative" class="std-tab-btn col-span-2 sm:col-span-2 lg:col-span-1 relative flex items-center justify-center gap-1.5 p-3 rounded-2xl font-bold text-xs sm:text-sm transition-all">
+                    <span>✒️</span><span>ركن الإبداع</span>
+                </button>
+            </nav>
+
+            <!-- حاويات التبويبات السبعة -->
+            <section id="sec-library" class="std-sec fade-in"></section>
+            <section id="sec-assignments" class="std-sec hidden fade-in"></section>
+            <section id="sec-announcements" class="std-sec hidden fade-in"></section>
+            <section id="sec-quizzes" class="std-sec hidden fade-in"></section>
+            <section id="sec-results" class="std-sec hidden fade-in"></section>
+            <section id="sec-questions" class="std-sec hidden fade-in"></section>
+            <section id="sec-creative" class="std-sec hidden fade-in"></section>
         </main>
     </div>
 
-    <script>
-        window.showToast = function(msg, type = 'success') {
-            const container = document.getElementById('toast-container');
-            const toast = document.createElement('div');
-            const color = type === 'error' ? 'bg-rose-600' : 'bg-emerald-600';
-            toast.className = `${color} text-white px-5 py-3 rounded-xl shadow-lg font-bold text-sm mb-2 transition-all duration-300 opacity-0 transform -translate-y-5`;
-            toast.innerHTML = msg; container.appendChild(toast);
-            setTimeout(() => { toast.classList.remove('opacity-0', '-translate-y-5'); }, 10);
-            setTimeout(() => { toast.classList.add('opacity-0'); setTimeout(() => toast.remove(), 4000); }, 4000);
-        }
-        function toggleTheme() { document.documentElement.classList.toggle('dark'); localStorage.setItem('theme', document.documentElement.classList.contains('dark') ? 'dark' : 'light'); }
-        function switchStudentTab(secId, btnElement) { document.querySelectorAll('.std-sec').forEach(el => el.classList.add('hidden')); document.getElementById(secId).classList.remove('hidden'); document.querySelectorAll('.std-tab-btn').forEach(btn => { btn.className = "std-tab-btn bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-200 border border-slate-200 dark:border-slate-700 p-3 rounded-xl font-bold text-sm hover:bg-slate-50 dark:hover:bg-slate-700 transition-all"; }); btnElement.className = "std-tab-btn active-tab bg-emerald-600 text-white p-3 rounded-xl font-bold text-sm shadow-md transition-all"; }
-        function toggleAnswerBox(id) { document.getElementById(`ans_box_${id}`).classList.toggle('hidden'); }
-    </script>
-
-    <script type="module">
-        import { db, collection, getDocs, query, where, addDoc, updateDoc, doc } from '../assets/js/firebase-config.js';
-        import { isBiometricSupported, registerBiometric, verifyBiometric } from '../assets/js/biometric.js';
-
-        const currentLevel = new URLSearchParams(window.location.search).get('level') || 'common-sci';
-        const BIO_STORAGE_KEY = `student_bio_${currentLevel}`;
-
-        window.currentUser = null;
-        window.activeQuiz = null;
-        window.availableAssignments = {};
-        window.bioSupported = false;
-
-        function getSavedBio() {
-            try {
-                const raw = localStorage.getItem(BIO_STORAGE_KEY);
-                return raw ? JSON.parse(raw) : null;
-            } catch (e) {
-                return null;
-            }
-        }
-
-        function updateBioToggleButton() {
-            const btn = document.getElementById('btn-toggle-bio');
-            if (!btn || !window.bioSupported || !window.currentUser) return;
-            const saved = getSavedBio();
-            const isLinkedToMe = saved && saved.code === window.currentUser.code;
-            btn.classList.remove('hidden');
-            if (isLinkedToMe) {
-                btn.innerText = "إلغاء البصمة 🔓";
-                btn.className = "bg-amber-600 hover:bg-amber-700 px-3 py-2 rounded-xl text-xs font-bold shadow-inner transition-colors";
-            } else {
-                btn.innerText = "تفعيل البصمة 👆";
-                btn.className = "bg-emerald-800 hover:bg-emerald-900 px-3 py-2 rounded-xl text-xs font-bold shadow-inner transition-colors";
-            }
-        }
-
-        function openStudentWorkspace(level) {
-            document.getElementById('login-modal').classList.add('hidden');
-            document.getElementById('change-password-modal').classList.add('hidden');
-            document.getElementById('main-student-content').classList.remove('hidden');
-            document.getElementById('welcome-msg').innerText = `مرحباً بالتلميذ(ة): ${window.currentUser.name}`;
-            document.getElementById('welcome-class').innerText = `من قسم: ${window.currentUser.className || 'غير محدد'}`;
-            updateBioToggleButton();
-            window.fetchData(level);
-        }
-
-        async function initBiometricUI() {
-            window.bioSupported = await isBiometricSupported();
-            const saved = getSavedBio();
-            const bioBox = document.getElementById('biometric-login-box');
-            if (window.bioSupported && saved && saved.credId && saved.code) {
-                document.getElementById('bio-saved-name').innerText = `الدخول السريع لحساب: ${saved.name || saved.code}`;
-                bioBox.classList.remove('hidden');
-            } else {
-                bioBox.classList.add('hidden');
-            }
-        }
-        initBiometricUI();
-
-        window.toggleStudentBiometric = async function() {
-            if (!window.currentUser) return;
-            const saved = getSavedBio();
-            const isLinkedToMe = saved && saved.code === window.currentUser.code;
-
-            if (isLinkedToMe) {
-                if (!confirm("هل تريد إلغاء الدخول بالبصمة على هذا الجهاز؟")) return;
-                localStorage.removeItem(BIO_STORAGE_KEY);
-                updateBioToggleButton();
-                showToast("تم إلغاء ربط البصمة بهذا الجهاز.");
-                return;
-            }
-
-            if (!confirm("تنبيه: فعّل البصمة على هاتفك أو جهازك الشخصي فقط.\nهل تريد تفعيل الدخول السريع بالبصمة الآن؟")) return;
-
-            const btn = document.getElementById('btn-toggle-bio');
-            btn.disabled = true;
-            btn.innerText = "جاري التسجيل... ⏳";
-
-            try {
-                const credId = await registerBiometric({
-                    userId: window.currentUser.code,
-                    userName: window.currentUser.code,
-                    displayName: window.currentUser.name
-                });
-                const passSig = (window.currentUser.password || '').slice(-12);
-                localStorage.setItem(BIO_STORAGE_KEY, JSON.stringify({
-                    credId,
-                    code: window.currentUser.code,
-                    name: window.currentUser.name,
-                    level: window.currentUser.level,
-                    passSig
-                }));
-                showToast("تم تفعيل الدخول بالبصمة على هذا الجهاز بنجاح! 👆");
-            } catch (e) {
-                if (e && e.name === 'NotAllowedError') {
-                    showToast("تم إلغاء عملية تسجيل البصمة.", "error");
-                } else {
-                    showToast("تعذر تفعيل البصمة على هذا الجهاز.", "error");
-                }
-            } finally {
-                btn.disabled = false;
-                updateBioToggleButton();
-            }
-        };
-
-        window.clearStudentBiometric = function() {
-            if (!confirm("هل تريد إزالة البصمة المحفوظة على هذا الجهاز؟")) return;
-            localStorage.removeItem(BIO_STORAGE_KEY);
-            document.getElementById('biometric-login-box').classList.add('hidden');
-            showToast("تم إلغاء ربط البصمة.");
-        };
-
-        window.loginWithBiometric = async function() {
-            const saved = getSavedBio();
-            if (!saved || !saved.credId || !saved.code) {
-                document.getElementById('biometric-login-box').classList.add('hidden');
-                return showToast("لا توجد بصمة محفوظة لهذا الجهاز.", "error");
-            }
-
-            const btn = document.getElementById('bio-login-btn');
-            btn.disabled = true;
-            btn.innerHTML = "<span>جاري التحقق من البصمة... ⏳</span>";
-
-            try {
-                const verified = await verifyBiometric(saved.credId);
-                if (!verified) throw new Error("فشل التحقق.");
-
-                const qCode = query(collection(db, "students"), where("level", "==", currentLevel), where("code", "==", saved.code));
-                const snapCode = await getDocs(qCode);
-
-                if (snapCode.empty) {
-                    localStorage.removeItem(BIO_STORAGE_KEY);
-                    document.getElementById('biometric-login-box').classList.add('hidden');
-                    return showToast("لم يعد هذا الحساب موجوداً في اللائحة.", "error");
-                }
-
-                const userDoc = snapCode.docs[0];
-                const stData = userDoc.data();
-                const actualPassword = stData.password || '0000';
-
-                // إذا أعاد الأستاذ تعيين كلمة المرور إلى 0000 أو تغيّرت الكلمة، تتوقف البصمة تلقائياً
-                if (actualPassword === '0000') {
-                    localStorage.removeItem(BIO_STORAGE_KEY);
-                    document.getElementById('biometric-login-box').classList.add('hidden');
-                    return showToast("أعاد الأستاذ تعيين كلمة مرورك إلى 0000، ادخل بها لتعيين كلمة جديدة.", "error");
-                }
-                if (saved.passSig && saved.passSig !== actualPassword.slice(-12)) {
-                    localStorage.removeItem(BIO_STORAGE_KEY);
-                    document.getElementById('biometric-login-box').classList.add('hidden');
-                    return showToast("تغيّرت كلمة مرور حسابك، يرجى الدخول بكلمة المرور وإعادة تفعيل البصمة.", "error");
-                }
-
-                window.currentUser = { id: userDoc.id, ...stData, password: actualPassword };
-                openStudentWorkspace(currentLevel);
-                showToast(`أهلاً بك ${window.currentUser.name} عبر البصمة! 🌟`);
-            } catch (e) {
-                if (e && e.name === 'NotAllowedError') {
-                    showToast("تم إلغاء التحقق بالبصمة أو لم تتطابق.", "error");
-                } else {
-                    showToast("تعذر الدخول بالبصمة، جرّب الدخول بكلمة المرور.", "error");
-                }
-            } finally {
-                btn.disabled = false;
-                btn.innerHTML = "<span>👆</span><span>الدخول بالبصمة</span>";
-            }
-        };
-
-        function normalizeArabicName(text) {
-            if (!text) return "";
-            return text.replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/\s+/g, ' ').trim();
-        }
-
-        // دالة التشفير أحادي الاتجاه (PBKDF2 + SHA-256) المربوطة بمعرّف التلميذ
-        async function hashPassword(password, studentCode) {
-            if (!window.crypto || !window.crypto.subtle) {
-                throw new Error("Web Crypto API غير متاحة إلا عبر رابط HTTPS.");
-            }
-            const encoder = new TextEncoder();
-            const cleanCode = (studentCode || "").trim().toUpperCase();
-            const salt = encoder.encode(`arabic-platform-v1:${cleanCode}`);
-
-            const keyMaterial = await crypto.subtle.importKey(
-                "raw",
-                encoder.encode(password),
-                { name: "PBKDF2" },
-                false,
-                ["deriveBits"]
-            );
-
-            const derivedBits = await crypto.subtle.deriveBits(
-                {
-                    name: "PBKDF2",
-                    salt: salt,
-                    iterations: 100000,
-                    hash: "SHA-256"
-                },
-                keyMaterial,
-                256
-            );
-
-            const hashHex = Array.from(new Uint8Array(derivedBits))
-                .map(b => b.toString(16).padStart(2, '0'))
-                .join('');
-
-            return `pbkdf2:${hashHex}`;
-        }
-
-        function formatArabicDate(dateStr) {
-            if (!dateStr) return null;
-            const d = new Date(dateStr + "T00:00:00");
-            const days = ["الأحد", "الإثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
-            const months = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
-            return `${days[d.getDay()]} ${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()}`;
-        }
-
-        window.loginStudent = async function() {
-            const rawInput = document.getElementById('student-code-input').value.trim();
-            const passwordInput = document.getElementById('student-password-input').value.trim();
-            const level = currentLevel;
-
-            if (!rawInput) return showToast("أدخل المعرف الشخصي أو اسمك الكامل", "error");
-            if (!passwordInput) return showToast("أدخل كلمة المرور أولاً", "error");
-            
-            const btn = document.getElementById('login-btn');
-            btn.disabled = true;
-            btn.innerText = "جاري التحقق...";
-
-            try {
-                let userDoc = null;
-                const qCode = query(collection(db, "students"), where("level", "==", level), where("code", "==", rawInput.toUpperCase()));
-                const snapCode = await getDocs(qCode);
-                
-                if (!snapCode.empty) { userDoc = snapCode.docs[0]; } 
-                else {
-                    const normalizedInput = normalizeArabicName(rawInput);
-                    const qAll = query(collection(db, "students"), where("level", "==", level));
-                    const snapAll = await getDocs(qAll);
-                    for (let d of snapAll.docs) {
-                        if (normalizeArabicName(d.data().name) === normalizedInput) { userDoc = d; break; }
-                    }
-                }
-
-                if (userDoc) {
-                    const stData = userDoc.data();
-                    const actualPassword = stData.password || '0000';
-                    let isPasswordValid = false;
-
-                    if (actualPassword === '0000') {
-                        isPasswordValid = (passwordInput === '0000');
-                    } else if (actualPassword.startsWith('pbkdf2:')) {
-                        const hashedInput = await hashPassword(passwordInput, stData.code);
-                        isPasswordValid = (hashedInput === actualPassword);
-                    } else {
-                        isPasswordValid = (passwordInput === actualPassword);
-                    }
-
-                    if (!isPasswordValid) {
-                        btn.disabled = false;
-                        btn.innerText = "تأكيد الدخول";
-                        return showToast("كلمة المرور غير صحيحة!", "error");
-                    }
-
-                    window.currentUser = { id: userDoc.id, ...stData, password: actualPassword };
-                    document.getElementById('login-modal').classList.add('hidden');
-                    
-                    if (actualPassword === '0000') {
-                        document.getElementById('change-password-modal').classList.remove('hidden');
-                    } else {
-                        openStudentWorkspace(level);
-                        showToast(`أهلاً بك ${window.currentUser.name} في فضاء اللغة العربية! 🌟`);
-                    }
-                } else { showToast("لم نعثر على هذا المعرف أو الاسم في اللوائح!", "error"); }
-            } catch (e) { showToast("خطأ في الاتصال بالسحابة أو في بيئة التشفير", "error"); }
-            btn.disabled = false;
-            btn.innerText = "تأكيد الدخول";
-        };
-
-        window.saveNewPassword = async function() {
-            const newPass = document.getElementById('new-password').value.trim();
-            if (newPass.length < 6) return showToast("كلمة المرور يجب أن تتكون من 6 رموز على الأقل", "error");
-            if (newPass === '0000' || newPass === '000000') return showToast("المرجو اختيار كلمة مرور جديدة ومختلفة!", "error");
-
-            const saveBtn = document.getElementById('save-pass-btn');
-            saveBtn.disabled = true;
-            saveBtn.innerText = "جاري التشفير والحفظ... ⏳";
-            showToast("جاري التشفير والحفظ... ⏳");
-
-            try {
-                const hashedPass = await hashPassword(newPass, window.currentUser.code);
-                await updateDoc(doc(db, "students", window.currentUser.id), { password: hashedPass });
-                window.currentUser.password = hashedPass;
-                document.getElementById('new-password').value = '';
-                openStudentWorkspace(window.currentUser.level);
-                showToast("تم تشفير وحفظ كلمة المرور بنجاح! 🎉");
-            } catch(e) {
-                showToast("حدث خطأ أثناء التحديث، تأكد من فتح المنصة عبر رابط HTTPS.", "error");
-            } finally {
-                saveBtn.disabled = false;
-                saveBtn.innerText = "حفظ ومتابعة";
-            }
-        };
-
-        document.getElementById('student-code-input').addEventListener('keypress', e => { if (e.key === 'Enter') window.loginStudent(); });
-        document.getElementById('student-password-input').addEventListener('keypress', e => { if (e.key === 'Enter') window.loginStudent(); });
-        document.getElementById('new-password').addEventListener('keypress', e => { if (e.key === 'Enter') window.saveNewPassword(); });
-
-        window.fetchData = async function(level) {
-            try {
-                const annSnap = await getDocs(collection(db, "announcements")); let h = '';
-                annSnap.forEach(d => { const v = d.data(); if (v.status !== 'draft' && (v.level === level || v.level === 'all')) h += `<div class="bg-indigo-50 dark:bg-indigo-900/30 p-4 rounded-xl border-r-4 border-r-indigo-500"><h4 class="font-bold text-indigo-900 dark:text-indigo-300">${v.title}</h4><p class="text-sm mt-2">${v.content}</p></div>`; });
-                document.getElementById('announcements-list').innerHTML = h || '<p class="text-slate-500 text-center py-4 font-bold">لا توجد إعلانات حالياً.</p>';
-            } catch(e){}
-
-            try {
-                const lessSnap = await getDocs(query(collection(db, "lessons"), where("level", "==", level))); let h = '';
-                lessSnap.forEach(d => { const v = d.data(); if (v.status !== 'draft') h += `<div class="bg-slate-50 dark:bg-slate-700 p-4 rounded-xl border dark:border-slate-600"><h4 class="font-bold text-emerald-800 dark:text-emerald-300">${v.title}</h4><span class="text-xs bg-emerald-100 dark:bg-emerald-900 text-emerald-800 dark:text-emerald-200 px-2 py-1 rounded inline-block mt-2 font-bold">${v.component}</span><br><a href="${v.link}" target="_blank" class="text-sm text-indigo-600 dark:text-indigo-400 font-bold mt-2 inline-block hover:underline">الاطلاع على الدرس →</a></div>`; });
-                document.getElementById('lessons-list').innerHTML = h || '<p class="text-slate-500 text-center py-4 font-bold">لا توجد دروس متاحة حالياً.</p>';
-            } catch(e){}
-
-            let completedQuizzes = []; let resHTML = ''; let mySubmissions = {};
-            try {
-                const resSnap = await getDocs(query(collection(db, "results"), where("code", "==", window.currentUser.code)));
-                resSnap.forEach(d => { const r = d.data(); completedQuizzes.push(r.quizId); resHTML += `<tr><td class="p-3 font-semibold">${r.quizTitle}</td><td class="p-3 font-bold text-emerald-600 dark:text-emerald-400 text-center">${r.score} / ${r.total}</td></tr>`; });
-                const subSnap = await getDocs(query(collection(db, "submissions"), where("studentCode", "==", window.currentUser.code)));
-                subSnap.forEach(d => { const s = d.data(); mySubmissions[s.assignmentId] = s; if (s.status === 'graded') resHTML += `<tr><td class="p-3 font-semibold">واجب: ${s.assignmentTitle}</td><td class="p-3 font-bold text-emerald-600 dark:text-emerald-400 text-center">${s.score} / 20</td></tr>`; });
-                if (resHTML) document.getElementById('results-table-body').innerHTML = resHTML;
-            } catch(e){}
-
-            try {
-                const assSnap = await getDocs(query(collection(db, "assignments"), where("level", "==", level))); let h = ''; window.availableAssignments = {};
-                assSnap.forEach(d => { 
-                    const v = d.data(); if (v.status === 'draft') return; 
-                    const assId = d.id; const sub = mySubmissions[assId]; window.availableAssignments[assId] = v;
-                    const myClassName = (window.currentUser.className || "").trim();
-                    let specificDeadline = null; if (v.classDeadlines && myClassName && v.classDeadlines[myClassName]) specificDeadline = v.classDeadlines[myClassName];
-                    const deadlineFormatted = specificDeadline ? formatArabicDate(specificDeadline) : null;
-                    const dateObj = v.timestamp ? new Date(v.timestamp) : new Date();
-                    const createDateStr = dateObj.toLocaleDateString('ar-MA');
-
-                    h += `<div class="bg-white dark:bg-slate-800 p-6 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm hover:shadow-md transition-shadow relative overflow-hidden">
-                        <div class="flex flex-wrap items-center justify-between gap-2 border-b dark:border-slate-700 pb-3 mb-4">
-                            <span class="inline-block bg-emerald-100 dark:bg-emerald-900/40 text-emerald-800 dark:text-emerald-300 text-xs px-3 py-1 rounded-lg font-bold">${v.component}</span>
-                            <div class="flex items-center gap-2">
-                                ${deadlineFormatted ? `<span class="bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-900 text-xs px-3 py-1.5 rounded-xl font-bold flex items-center gap-1 shadow-sm">⏰ آخر أجل: ${deadlineFormatted}</span>` : `<span class="text-xs text-slate-400">تاريخ النشر: ${createDateStr}</span>`}
-                            </div>
-                        </div>
-                        <h4 class="text-xl font-bold text-indigo-900 dark:text-indigo-400">${v.title}</h4>
-                        <div class="mt-4 p-4 bg-slate-50 dark:bg-slate-700/50 border border-slate-100 dark:border-slate-600 rounded-xl text-sm text-slate-700 dark:text-slate-300 whitespace-pre-wrap leading-relaxed">${v.questions}</div>
-                        <div class="mt-5 pt-4 border-t border-slate-100 dark:border-slate-700">`;
-                    
-                    if (sub) {
-                        if (sub.status === 'graded') h += `<div class="flex items-center gap-2 text-emerald-700 dark:text-emerald-400 font-bold bg-emerald-50 dark:bg-emerald-900/20 p-3.5 rounded-xl border border-emerald-100 dark:border-emerald-800/50"><span>✔ تم التصحيح، نتيجتك هي: ${sub.score} / 20</span></div>`;
-                        else h += `<div class="flex items-center gap-2 text-indigo-700 dark:text-indigo-400 font-bold bg-indigo-50 dark:bg-indigo-900/20 p-3.5 rounded-xl border border-indigo-100 dark:border-indigo-800/50"><span>⏳ الإجابة في انتظار التصحيح</span></div>`;
-                    } else {
-                        if (v.mode.includes('الدفتر') || v.mode.includes('الإعداد القبلي')) h += `<div class="flex items-center justify-center gap-2 text-amber-800 dark:text-amber-300 font-bold bg-amber-50 dark:bg-amber-950/40 p-3.5 rounded-xl border border-amber-200 dark:border-amber-900 text-sm"><span>📌 المطلوب: إنجاز التكليف في الدفتر</span></div>`;
-                        else if (v.mode.includes('مربع نص') || v.mode.includes('المباشرة')) h += `<button onclick="toggleAnswerBox('${assId}')" class="flex items-center justify-center gap-2 w-full md:w-fit px-6 py-2.5 bg-emerald-600 text-white text-sm font-bold rounded-xl hover:bg-emerald-700 transition-all shadow-sm"><span>✍️ الإجابة</span></button><div id="ans_box_${assId}" class="hidden mt-4 p-4 bg-slate-100 dark:bg-slate-700 rounded-xl space-y-3 border border-slate-200 dark:border-slate-600"><textarea id="text_val_${assId}" rows="4" class="w-full p-3 border rounded-xl text-sm bg-white dark:bg-slate-800 dark:text-white dark:border-slate-500 focus:ring-2 focus:ring-emerald-500 outline-none resize-none"></textarea><button onclick="submitAssText('${assId}')" class="w-full py-3 bg-indigo-600 text-white text-sm font-bold rounded-xl hover:bg-indigo-700">🚀 الإرسال</button></div>`;
-                        else h += `<button onclick="toggleAnswerBox('${assId}')" class="flex items-center justify-center gap-2 w-full md:w-fit px-6 py-2.5 bg-indigo-600 text-white text-sm font-bold rounded-xl hover:bg-indigo-700 transition-all shadow-sm"><span>🔗 إرفاق رابط</span></button><div id="ans_box_${assId}" class="hidden mt-4 p-4 bg-indigo-50 dark:bg-slate-700 rounded-xl space-y-3 border border-indigo-100 dark:border-slate-600"><input type="url" id="link_val_${assId}" dir="ltr" placeholder="الصق الرابط هنا (https://...)" class="w-full p-3 border rounded-xl text-sm bg-white dark:bg-slate-800 dark:text-white dark:border-slate-500 focus:ring-2 focus:ring-indigo-500 outline-none"><button onclick="submitAssLink('${assId}')" class="w-full py-3 bg-emerald-600 text-white text-sm font-bold rounded-xl hover:bg-emerald-700">🚀 الإرسال</button></div>`;
-                    }
-                    h += `</div></div>`;
-                });
-                document.getElementById('assignments-list').innerHTML = h || '<p class="text-slate-500 text-center py-4 font-bold">لا توجد تكليفات.</p>';
-            } catch(e){}
-
-            try {
-                const qzSnap = await getDocs(query(collection(db, "quizzes"), where("level", "==", level))); let h = ''; window.availableQuizzes = {};
-                qzSnap.forEach(d => { 
-                    const v = d.data(); if (v.status === 'draft') return; window.availableQuizzes[d.id] = v;
-                    if (!completedQuizzes.includes(d.id)) h += `<div class="bg-white dark:bg-slate-800 p-5 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm"><h4 class="font-bold text-lg mb-1">${v.title}</h4><p class="text-xs text-rose-600 dark:text-rose-400 font-bold mb-4">آخر أجل: ${v.deadline.replace('T',' ')}</p><button onclick="startQuiz('${d.id}')" class="px-6 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-sm font-bold shadow-sm">بدء الاختبار 📝</button></div>`; 
-                    else h += `<div class="bg-emerald-50 dark:bg-emerald-900/20 p-5 rounded-2xl border border-emerald-100 dark:border-emerald-800/50"><h4 class="font-bold text-lg">${v.title}</h4><p class="text-sm text-emerald-700 dark:text-emerald-400 font-bold mt-2">✓ تم الإنجاز بنجاح</p></div>`;
-                });
-                document.getElementById('quizzes-list').innerHTML = h || '<p class="text-slate-500 text-center py-4 font-bold">لا توجد اختبارات.</p>';
-            } catch(e){}
-        };
-
-        window.submitAssText = async function(assId) { const content = document.getElementById(`text_val_${assId}`).value.trim(); const title = window.availableAssignments[assId].title; if (!content) return showToast("اكتب الإجابة", "error"); showToast("جاري الإرسال... ⏳"); try { await addDoc(collection(db, "submissions"), { studentCode: window.currentUser.code, studentName: window.currentUser.name, className: window.currentUser.className || '', level: window.currentUser.level, assignmentId: assId, assignmentTitle: title, type: 'text', content: content, status: 'pending', score: 0, timestamp: new Date().toISOString() }); showToast("تم الإرسال بنجاح! 🎉"); window.fetchData(window.currentUser.level); } catch(e) { showToast("حدث خطأ", "error"); } };
-        window.submitAssLink = async function(assId) { const url = document.getElementById(`link_val_${assId}`).value.trim(); const title = window.availableAssignments[assId].title; if (!url || !url.startsWith('http')) return showToast("أدخل رابط صحيح", "error"); showToast("جاري الإرسال... ⏳"); try { await addDoc(collection(db, "submissions"), { studentCode: window.currentUser.code, studentName: window.currentUser.name, className: window.currentUser.className || '', level: window.currentUser.level, assignmentId: assId, assignmentTitle: title, type: 'link', content: url, status: 'pending', score: 0, timestamp: new Date().toISOString() }); showToast("تم إرسال الواجب! 🎉"); window.fetchData(window.currentUser.level); } catch(e) { showToast("حدث خطأ", "error"); } };
-        window.startQuiz = function(quizId) { const quiz = window.availableQuizzes[quizId]; if (new Date() > new Date(quiz.deadline)) return showToast("انتهى الموعد.", "error"); window.activeQuiz = { id: quizId, data: quiz }; document.getElementById('qt-title').innerText = quiz.title; let qHTML = ''; quiz.questions.forEach((q, i) => { let opts = ''; q.options.forEach((opt, j) => { opts += `<label class="flex items-center gap-3 p-4 border dark:border-slate-600 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-700 cursor-pointer"><input type="radio" name="q${i}" value="${j}" class="w-4 h-4 accent-emerald-600"> <span class="font-semibold">${opt}</span></label>`; }); qHTML += `<div class="p-5 bg-slate-50 dark:bg-slate-700/50 rounded-xl border dark:border-slate-600"><h4 class="font-bold mb-4 text-lg">${i+1}. ${q.q}</h4><div class="grid grid-cols-1 md:grid-cols-2 gap-3">${opts}</div></div>`; }); document.getElementById('qt-questions').innerHTML = qHTML; document.getElementById('quiz-taking-modal').classList.remove('hidden'); };
-        window.submitQuiz = async function() { let score = 0; const total = window.activeQuiz.data.questions.length; for (let i = 0; i < total; i++) { const selected = document.querySelector(`input[name="q${i}"]:checked`); if (selected && parseInt(selected.value) === window.activeQuiz.data.questions[i].answerIndex) score++; } showToast("جاري الإرسال... ⏳"); try { await addDoc(collection(db, "results"), { code: window.currentUser.code, quizId: window.activeQuiz.id, quizTitle: window.activeQuiz.data.title, score, total, date: new Date().toISOString() }); document.getElementById('quiz-taking-modal').classList.add('hidden'); if (score / total >= 0.5) confetti({ particleCount: 150, spread: 70, origin: { y: 0.6 }, colors: ['#10b981', '#fbbf24', '#ffffff'] }); showToast(`أحسنت! نتيجتك هي: ${score} من ${total}`); window.fetchData(window.currentUser.level); } catch(e) { showToast("حدث خطأ", "error"); } };
-    </script>
+    <script type="module" src="./js/main.js"></script>
 </body>
 </html>
