@@ -13,6 +13,7 @@ const currentLevel = new URLSearchParams(window.location.search).get('level') ||
 const BIO_STORAGE_KEY = `student_bio_${currentLevel}`;
 
 const loadedModules = {};
+const initializedTabs = new Set();
 let activeTab = 'library';
 let bioSupported = false;
 
@@ -349,7 +350,7 @@ async function preloadBackgroundBadges() {
                 await mod.updateBadge(StudentApp);
             }
         } catch {
-            // الملف لم يُرفع بعد في هذه المرحلة — يُتجاوز بهدوء
+            // الملف لم يُرفع بعد — يُتجاوز بهدوء
         }
     }
 }
@@ -374,17 +375,19 @@ async function switchStudentTab(tabKey) {
 
     if (!targetSec) return;
 
-    if (!loadedModules[tabKey]) {
+    if (!initializedTabs.has(tabKey)) {
         targetSec.innerHTML = `<div class="bg-white dark:bg-slate-900 p-8 rounded-3xl border border-slate-200/80 dark:border-slate-800 text-center text-sm font-bold text-slate-500">جاري تحميل القسم... ⏳</div>`;
         try {
-            const mod = await import(`./${tabKey}.js`);
+            const mod = loadedModules[tabKey] || await import(`./${tabKey}.js`);
             loadedModules[tabKey] = mod;
+            initializedTabs.add(tabKey);
             if (typeof mod.init === 'function') {
                 await mod.init(StudentApp, targetSec);
             } else if (typeof mod.render === 'function') {
                 await mod.render(StudentApp, targetSec);
             }
         } catch {
+            initializedTabs.delete(tabKey);
             targetSec.innerHTML = `
                 <div class="bg-white/90 dark:bg-slate-900/85 p-8 rounded-3xl border border-dashed border-emerald-300 dark:border-emerald-800 text-center space-y-2">
                     <div class="text-3xl">🛠️</div>
@@ -392,7 +395,7 @@ async function switchStudentTab(tabKey) {
                     <p class="text-xs font-semibold text-slate-500 dark:text-slate-400">سيشتغل تلقائياً فور إضافة ملف <span dir="ltr" class="font-mono text-emerald-600 dark:text-emerald-400">student/js/${tabKey}.js</span>.</p>
                 </div>`;
         }
-    } else if (typeof loadedModules[tabKey].onShow === 'function') {
+    } else if (typeof loadedModules[tabKey]?.onShow === 'function') {
         await loadedModules[tabKey].onShow(StudentApp, targetSec);
     }
 }
